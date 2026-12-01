@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "topic-tree (Themenbaum-Dienst) – Architektur 2.2.0",
+    "output": ".archify/architecture-topic-tree-20261201-110500/topic-tree-architektur.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/janschachtschabel/topic-tree-generator-11-2026",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "a8d5fdfe236046f2aedac035e70c81f3f1e8ef8f"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "caller", "type": "external", "label": "Aufrufer", "sublabel": "edu-sharing, Kestra, Chatbot" },
+    { "id": "proxy", "type": "security", "label": "b-api Proxy", "sublabel": "/api/v1/proxy/topic-tree",
+      "sources": [{ "path": "deploy/b-api/route-topic-tree-generator.json", "line": 1, "end_line": 22, "label": "Route-Vorlage" }] },
+    { "id": "api", "type": "backend", "label": "Öffentliche API :8000", "sublabel": "POST /v2/topic-tree, v1 Legacy",
+      "sources": [{ "path": "app/api/v2.py", "line": 25, "end_line": 45 }, { "path": "app/main.py", "line": 33, "end_line": 52 }] },
+    { "id": "pipeline", "type": "backend", "label": "Pipeline", "sublabel": "topic, document, folders, contents, refine",
+      "sources": [{ "path": "app/pipeline/orchestrator.py", "line": 197, "end_line": 215 }] },
+    { "id": "steps", "type": "backend", "label": "LLM-Schritte", "sublabel": "planen, erweitern, beschreiben, zuordnen",
+      "sources": [{ "path": "app/pipeline/steps/plan_structure.py", "line": 1, "end_line": 30 }] },
+    { "id": "finalize", "type": "backend", "label": "Nachbereitung", "sublabel": "Duplikate, Keys, Diff, Qualität",
+      "sources": [{ "path": "app/pipeline/finalize.py", "line": 141, "end_line": 182 }] },
+    { "id": "vocab", "type": "database", "label": "SkoHub-Snapshot", "sublabel": "Vokabular im Image (JSON)",
+      "sources": [{ "path": "app/vocab/labels.py", "line": 16, "end_line": 44 }] },
+    { "id": "llm", "type": "backend", "label": "LLMClient", "sublabel": "kein Streaming, JSON-Schema",
+      "sources": [{ "path": "app/llm/client.py", "line": 191, "end_line": 233 }, { "path": "app/llm/backend.py", "line": 29, "end_line": 42 }] },
+    { "id": "router", "type": "cloud", "label": "b-api LLM-Router", "sublabel": "Route topic-tree-generator" },
+    { "id": "openai", "type": "external", "label": "OpenAI-kompatibel", "sublabel": "nur Standalone-Modus" },
+    { "id": "refs", "type": "external", "label": "Ref-Hosts", "sublabel": "nur REF_ALLOWED_HOSTS",
+      "sources": [{ "path": "app/pipeline/inputs/refs.py", "line": 1, "end_line": 2 }] },
+    { "id": "internal", "type": "backend", "label": "Interner Port :9000", "sublabel": "/health, /ready, /metrics",
+      "sources": [{ "path": "app/internal_server.py", "line": 1, "end_line": 89 }] },
+    { "id": "prom", "type": "external", "label": "Prometheus", "sublabel": "ServiceMonitor, 5 Alarme",
+      "sources": [{ "path": "deploy/helm/topic-tree/templates/servicemonitor.yaml", "line": 1, "end_line": 18 }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Kubernetes-Pod topic-tree (zustandslos)", "wraps": ["api", "pipeline", "steps", "finalize", "vocab", "llm", "internal"] }
+  ],
+  "connections": [
+    { "id": "c-call", "from": "caller", "to": "proxy", "label": "POST JSON", "variant": "emphasis" },
+    { "id": "c-proxy", "from": "proxy", "to": "api", "label": "Bearer bdt_", "variant": "security" },
+    { "id": "c-run", "from": "api", "to": "pipeline", "label": "Anfrage" },
+    { "id": "c-refs", "from": "pipeline", "to": "refs", "label": "HTTPS ref", "variant": "dashed" },
+    { "id": "c-steps", "from": "pipeline", "to": "steps", "label": "Strategie" },
+    { "id": "c-llm", "from": "steps", "to": "llm", "label": "JSON-Aufruf" },
+    { "id": "c-router", "from": "llm", "to": "router", "label": "chat/completions + bdt_", "variant": "security" },
+    { "id": "c-openai", "from": "llm", "to": "openai", "label": "standalone", "variant": "dashed" },
+    { "id": "c-final", "from": "pipeline", "to": "finalize", "label": "Ergebnis" },
+    { "id": "c-vocab", "from": "finalize", "to": "vocab", "label": "Label → URI" },
+    { "id": "c-scrape", "from": "prom", "to": "internal", "label": "scrape" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Betrieb", "items": ["Helm-Chart deploy/helm/topic-tree", "HPA 2–6 Pods, keine Datenbank", "Test-UI /ui abschaltbar"] },
+    { "dot": "rose", "title": "Sicherheit", "items": ["Token wird nur an die b-api weitergereicht", "Kein Repository-Zugriff, nodeId nur durchgereicht"] }
+  ]
+}

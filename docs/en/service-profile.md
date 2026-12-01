@@ -30,6 +30,8 @@ Status: `present` / `verified` (implemented, backed by tests) Â· `not present` Â
 
 ## Architecture
 
+![Architecture topic-tree](../architecture/topic-tree-architektur.png)
+
 | Field | Status |
 |---|---|
 | **Overview** | FastAPI application (Python 3.13, Gunicorn + Uvicorn, LLM via b-api) |
