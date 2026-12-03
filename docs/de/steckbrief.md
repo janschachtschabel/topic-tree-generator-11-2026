@@ -13,12 +13,12 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Service** | `topic-tree` (Themenbaum-Dienst) |
 | **Funktionalität / Kurzbeschreibung** | Erzeugt Themenbäume (Sammlungsstrukturen) für Bildungsinhalte: aus einem Thema, einem Strukturdokument wie einem Lehrplan, aus Ordnern und Dateien oder aus unstrukturierten Inhalten. Entwürfe lassen sich mit Rückmeldungen weiterentwickeln, Inhalte werden den Knoten zugeordnet. |
 | **Fähigkeiten / Use Cases** | • `topic`: Baum aus einem Thema<br>• `document`: Baum aus Strukturdokument (z. B. Lehrplan)<br>• `folders`: Baum aus Ordnern und Dateien<br>• `contents`: Baum aus unstrukturierten Inhalten<br>• `refine`: Baum überarbeiten (Text-Rückmeldung oder gezielte Änderungen `add`/`remove`/`move`/`edit`/`split` …)<br>• `describe`: neue Knotenbeschreibungen mit Baum als Kontext<br>• `assign_only`: Inhalte in bestehenden Baum einsortieren (auch Repo-Sammlungen, `nodeId` bleibt)<br>• Inhaltszuordnung mit Konfidenz<br>• Vokabular-Klassifikation (SkoHub-URIs)<br>• Kombinationen (z. B. Thema + Dokument + Inhalte) |
-| **Stabile Version** | `vorhanden` (`2.2.0`, Tag `v2.2.0`, Image + OCI-Chart auf GHCR) |
+| **Stabile Version** | `vorhanden` (`2.2.0`, Tag `v2.2.0`, Image + OCI-Chart auf GHCR) · nächstes Release mit Leitfaden-Anpassung (Chart nicht abwärtskompatibel): `3.0.0` empfohlen, `In Klärung` |
 | **Technischer Owner** | Jan Schachtschabel · Vertretung `In Klärung` |
 | **Jira** | `vorhanden` (WLO-87) |
 | **Autodeployment** | `In Klärung` (`delete-pod` eingebunden, Job `deploy-k8s-staging` manuell bis T6 Agent und Namespace bestätigt) |
-| **Deployment Status** | `extern` (Docker-Testinstanz) · `staging` (`0.4.0`, Upgrade `2.2.0` vorbereitet) · `prod` (ausstehend) |
-| **Repository** | `vorhanden` ([GitLab][repo], Branch `v2`; Abgleich auf `2.2.0` `In Klärung`) |
+| **Deployment Status** | `extern` (Docker-Testinstanz) · `staging` (`0.4.0`, Upgrade vorbereitet) · `prod` (ausstehend) |
+| **Repository** | `vorhanden` ([GitLab][repo], Branch `v2`; Abgleich auf aktuellen Stand `In Klärung`) |
 | **OpenAPI Spec** | `vorhanden` (`GET /openapi.json`, `/docs`, `/redoc`; [API-Referenz][api]) |
 | **Pipeline und Git-Tags** | `vorhanden` ([`.gitlab-ci.yml`][gitlabci]; Lint, Tests, Helm-Lint; je Branch Image `:<branch-slug>` + Chart `0.0.0-<slug>`, je Tag `vX.Y.Z` Image + Chart `X.Y.Z`; kein `latest`) |
 | **Endpunkte** | `vorhanden` (öffentlich: `POST /v2/topic-tree`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; Infrastruktur: `/_ping`, `/health`, `/ready`, `/metrics`) |
@@ -37,23 +37,25 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 |---|---|
 | **Überblick** | FastAPI-Anwendung (Python 3.13, Gunicorn + Uvicorn, LLM über b-api) |
 | **Horizontale Skalierbarkeit** | `geprüft` (ja, zustandslos; HPA 2–6 Pods) |
-| **Integriert in B-API** | `In Klärung` (Proxy `topic-tree`, Route-Vorlage [`route-topic-tree-generator.json`][route]; Einrichtung durch b-api-Admin) |
+| **Integriert in B-API** | `In Klärung` (Proxy `topic-tree`, Route-Vorlage [`route-topic-tree-generator.json`][route]; Einrichtung durch b-api-Admin; Rechte am Schlüssel: `topic-tree` + LLM) |
 | **Schreibt Suggestions** | `geprüft` (nein) |
 | **Nutzt Routing** | `geprüft` (ja, Route `topic-tree-generator`) |
 | **Nutzt API Keys** | `geprüft` (nein, nur Delegations-Token; Keys nur im Standalone-Modus) |
 | **Repo über B-API** | `geprüft` (nein, kein Repo-Zugriff; `nodeId` nur durchgereicht) |
 | **Benötigte Dienste** | `geprüft` (nur b-api LLM-Router `…/llm/router/chat/completions`; keine Person nötig, Gäste gehen) |
 | **Delegations-Scopes** | `geprüft` (`llm`) |
+| **Kompatibilitätsmatrix** | `geprüft` (braucht keine Dienste; Route `topic-tree-generator`; Repository-Bezug keiner; eigenständig nutzbar) |
 
 ## Deployment und Infrastruktur
 
 | Feld | Status |
 |---|---|
 | **HELM** | `vorhanden` ([`deploy/helm/topic-tree`][helm], [`values.yaml`][values]; Common Lib 1.x.x, Werte wie b-api-Chart, `pullPolicy: Always`, ohne Werte ausrollbar) |
-| **Docker-Files** | `vorhanden` ([`Dockerfile`][dockerfile], [`docker-compose.yml`][compose]; 70 MB komprimiert) |
+| **Docker-Files** | `vorhanden` ([`Dockerfile`][dockerfile], [`docker-compose.yml`][compose]; 70 MB komprimiert, 0 MB Modelle) |
 | **Abschaltbare Komponenten** | `geprüft` (Test-UI, Ingress, NetworkPolicy, ServiceMonitor, PrometheusRule, HPA, PDB; alle im Standard aus) |
 | **Datenbank** | `geprüft` (nein) |
 | **Große Daten** | `geprüft` (nein; Vokabular-Snapshot < 200 KB) |
+| **Updates und CronJobs** | `geprüft` (keine; Vokabular-Snapshot wird mit dem Release erneuert) |
 
 ## Security und Konfiguration
 
@@ -95,9 +97,10 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 ## Offen vor Übergabe an T6
 
 - b-api: Proxy `topic-tree` + Route `topic-tree-generator` einrichten
-- Staging: Upgrade auf `2.2.0`, Kostenmessung
-- T6: Namespaces für NetworkPolicy, Agent und Namespace für `delete-pod`, Registry-Pfad (`projects/wlo` oder `community`), Vertretung benennen
-- GitLab-Branch `v2` auf `2.2.0` abgleichen
+- Version des nächsten Releases festlegen (`3.0.0` empfohlen), dann Tag setzen
+- Staging: Upgrade auf das neue Release (Deployment einmal mit `--cascade=orphan` löschen), Kostenmessung
+- T6: Namespaces für NetworkPolicy, Agent und Namespace für `delete-pod`, Registry-Pfad (`projects/wlo` oder `community`), Vertretung benennen, festlegen wer Updates anstößt
+- GitLab-Branch `v2` auf den aktuellen Stand abgleichen
 
 [repo]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/tree/v2
 [betrieb]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/blob/v2/docs/de/betrieb.md
