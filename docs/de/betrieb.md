@@ -48,10 +48,15 @@ PodDisruptionBudget und Autoscaling sind aus, bis die Umgebung sie einschaltet:
 ```shell
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version 2.2.0 \
-  --namespace topic-tree --create-namespace \
+  --version X.Y.Z \
+  --namespace b-api-staging \
   -f values-staging.yaml
 ```
+
+`X.Y.Z` ist das erste Release mit diesem Chart-Aufbau; das veröffentlichte Chart `2.2.0` hat noch die alten Werte.
+Der Dienst läuft im Namespace der b-api (Annahme des Leitfadens, bis T6 entscheidet); in einem eigenen Namespace
+`config.bApiBaseUrl` auf die Adresse der b-api setzen und statt `networkPolicy.clients` den `extraIngress`-Block
+nutzen.
 
 Ein Beispiel für `values-staging.yaml`:
 
@@ -236,6 +241,10 @@ des Modells (`outcome=ok`, aber Warnungen): Modell der Route prüfen. Schwere `i
 
 ## Updates, Rollback und Releases
 
+- **Umstieg vom Chart 2.2.0 und älter:** Der Selektor des Deployments hat sich geändert (Labels der Common Lib) und
+  ist in Kubernetes unveränderlich. Einmalig vor dem ersten `helm upgrade`:
+  `kubectl -n <namespace> delete deployment topic-tree --cascade=orphan`, danach `helm upgrade` mit den neuen Werten
+  (kurzer Ausfall, bis die neuen Pods bereit sind); die alten Pods danach löschen.
 - **Update:** `helm upgrade` mit neuer `--version` (`image.tag` leer: folgt der Chart-Version). Der Dienst ist zustandslos; ein Rolling Update
   braucht keine Migration. Laufende Anfragen dürfen bis zu 290 s fertig laufen.
 - **Rollback:** `helm rollback topic-tree <Revision>` (Revisionen: `helm history topic-tree`). Es gibt keine Daten,

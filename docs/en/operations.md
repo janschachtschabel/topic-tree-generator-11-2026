@@ -47,10 +47,14 @@ autoscaling stay off until the environment turns them on:
 ```shell
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version 2.2.0 \
-  --namespace topic-tree --create-namespace \
+  --version X.Y.Z \
+  --namespace b-api-staging \
   -f values-staging.yaml
 ```
+
+`X.Y.Z` is the first release with this chart layout; the published chart `2.2.0` still has the old values. The
+service runs in the b-api's namespace (the Leitfaden's assumption until T6 decides); in a namespace of its own set
+`config.bApiBaseUrl` to the b-api's address and use the `extraIngress` block instead of `networkPolicy.clients`.
 
 An example `values-staging.yaml`:
 
@@ -236,6 +240,10 @@ descriptions. Usually the same cause as `TopicTreeLLMErrors` on a smaller scale,
 
 ## Updates, rollback and releases
 
+- **Moving from chart 2.2.0 or older:** the Deployment selector changed (Common Lib labels) and is immutable in
+  Kubernetes. Once before the first `helm upgrade`: `kubectl -n <namespace> delete deployment topic-tree
+  --cascade=orphan`, then `helm upgrade` with the new values (short outage until the new pods are ready); delete the
+  old pods afterwards.
 - **Update:** `helm upgrade` with a new `--version` (empty `image.tag` follows the chart version). The service is stateless; a rolling update needs
   no migration. Running requests may finish for up to 290 s.
 - **Rollback:** `helm rollback topic-tree <revision>` (revisions: `helm history topic-tree`). There is no data to roll

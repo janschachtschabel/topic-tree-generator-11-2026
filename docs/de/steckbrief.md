@@ -27,7 +27,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Asynchrone Job-Endpunkte** | `geprüft` (keine, alles synchron; Hintergrund über Kestra-Flow) |
 | **Timeout für Requests** | `geprüft` (Dienst 280 s; Proxy `responseTimeout` ≥ 310 000 ms) |
 | **Readiness Status** | `geprüft` (Probes ohne externe Abhängigkeiten) |
-| **Qualität** | `geprüft` (730 pytest, 44 UI-Tests, 9 Alarmregel-Tests, Audits + [Live-Test][livetest]) |
+| **Qualität** | `geprüft` (731 pytest, 44 UI-Tests, 9 Alarmregel-Tests, Audits + [Live-Test][livetest]) |
 
 ## Architektur
 
@@ -86,6 +86,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 
 - Antwortzeit > 30 s bei großen Bäumen (synchron, Token endet mit dem Request)
 - B3 ohne OpenTelemetry-Export (schlankes Image)
+- uid/gid `10001` statt `1000` (Benutzer des Images), auf Pod-Ebene
 - Standalone-Modus für Entwicklung (`SERVICE_MODE=standalone`)
 - `401` statt anonymer Antwort ohne Token (LLM nur mit Token)
 - v1-Endpunkte behalten Fehlerformat `{"detail": …}`

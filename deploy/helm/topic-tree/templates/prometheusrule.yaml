@@ -18,7 +18,8 @@ spec:
   groups:
   - name: {{ $name }}
     rules:
-    {{- with $r.down }}{{ if .enabled }}
+    {{- /* `up` exists only for a scraped target: without the ServiceMonitor this alert would fire forever. */}}
+    {{- with $r.down }}{{ if and .enabled $.Values.global.metrics.servicemonitor.enabled }}
     - alert: TopicTreeDown
       expr: sum(up{ {{- $sel -}} }) == 0 or absent(up{ {{- $sel -}} })
       for: {{ .for }}

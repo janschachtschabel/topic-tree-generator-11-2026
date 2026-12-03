@@ -27,7 +27,7 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 | **Asynchronous job endpoints** | `verified` (none, all synchronous; background runs via a Kestra flow) |
 | **Request timeout** | `verified` (service 280 s; proxy `responseTimeout` ≥ 310 000 ms) |
 | **Readiness status** | `verified` (probes without external dependencies) |
-| **Quality** | `verified` (730 pytest, 44 UI tests, 9 alert rule tests, audits + [live test][livetest]) |
+| **Quality** | `verified` (731 pytest, 44 UI tests, 9 alert rule tests, audits + [live test][livetest]) |
 
 ## Architecture
 
@@ -86,6 +86,7 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 
 - Response time > 30 s for large trees (synchronous, token ends with the request)
 - B3 without OpenTelemetry export (slim image)
+- uid/gid `10001` instead of `1000` (the image's user), at pod level
 - Standalone mode for development (`SERVICE_MODE=standalone`)
 - `401` instead of an anonymous answer without token (LLM needs the token)
 - v1 endpoints keep the error format `{"detail": …}`

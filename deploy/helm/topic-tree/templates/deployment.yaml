@@ -37,8 +37,12 @@ spec:
           containerPort: {{ .Values.service.port.api.internal }}
         - name: management
           containerPort: {{ .Values.service.port.management }}
-        livenessProbe: {{ toYaml .Values.probes.liveness | nindent 10 }}
-        readinessProbe: {{ toYaml .Values.probes.readiness | nindent 10 }}
+        livenessProbe:
+          httpGet: {path: /health, port: management}
+          {{- toYaml .Values.livenessProbe | nindent 10 }}
+        readinessProbe:
+          httpGet: {path: /health, port: api}
+          {{- toYaml .Values.readinessProbe | nindent 10 }}
         resources: {{ toYaml .Values.resources | nindent 10 }}
         securityContext: {{ toYaml .Values.securityContext | nindent 10 }}
         volumeMounts:

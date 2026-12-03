@@ -11,7 +11,10 @@ Changed (Entwicklerleitfaden 03.12.2026 and IT deployment rules of 02.12.2026)
   via `global.cluster.pdb.enabled` (off). Alert expressions are limited to the release's namespace and service.
   **Breaking for chart users:** old keys (`image.repository`, `ports.*`, `secrets.existingSecret`,
   `networkPolicy.publicFrom`/`internalFrom`/`egress`, `serviceMonitor.*`, `prometheusRule.*`,
-  `podDisruptionBudget.enabled`, `terminationGracePeriodSeconds`) are gone; see `docs/en/operations.md`.
+  `podDisruptionBudget.enabled`, `terminationGracePeriodSeconds`, `probes.*` → `livenessProbe`/`readinessProbe`
+  with timing only) are gone, and the Deployment selector changed: delete the Deployment once with
+  `--cascade=orphan` before the first upgrade (see `docs/en/operations.md`). `config.bApiBaseUrl` now defaults to
+  `http://bildungs-api:8080` (b-api in the same namespace). `TopicTreeDown` is rendered only with the ServiceMonitor.
 - NetworkPolicy is incoming only (b-api on the API port, Prometheus on the management port); egress rules are gone.
 - Images: branch builds carry the branch slug (GitHub `:main`, GitLab `:$CI_COMMIT_REF_SLUG`), releases `X.Y.Z`;
   `latest` is no longer published. GitLab builds a chart `0.0.0-<slug>` per branch and includes `delete-pod` for

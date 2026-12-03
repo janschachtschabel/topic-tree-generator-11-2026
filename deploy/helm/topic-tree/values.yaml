@@ -101,8 +101,8 @@ networkPolicy:
 config:
   ## @param config.serviceMode auto | bapi | standalone (behind the b-api in production: bapi)
   serviceMode: bapi
-  ## @param config.bApiBaseUrl Base URL of the b-api (same namespace: http://bildungs-api:8080)
-  bApiBaseUrl: https://b-api.staging.openeduhub.net
+  ## @param config.bApiBaseUrl Base URL of the b-api (default: the b-api in the same namespace)
+  bApiBaseUrl: http://bildungs-api:8080
   ## @param config.bApiRoute Option 1: route name on the b-api LLM router (used first whenever set)
   bApiRoute: topic-tree-generator
   ## @param config.bApiModel Option 2: single model, used only when bApiRoute is empty
@@ -210,18 +210,12 @@ resources:
   requests: {cpu: 100m, memory: 256Mi}
   limits: {memory: 512Mi}
 
-## @param probes Probes without dependencies (Leitfaden Kap. 3): liveness on management, readiness on the API port
-probes:
-  liveness:
-    httpGet: {path: /health, port: management}
-    periodSeconds: 15
-    timeoutSeconds: 3
-    failureThreshold: 3
-  readiness:
-    httpGet: {path: /health, port: api}
-    periodSeconds: 10
-    timeoutSeconds: 3
-    failureThreshold: 3
+# Probes without dependencies (Leitfaden Kap. 3): /health on the management port (liveness) and on the API port
+# (readiness); the paths are fixed in the template, the values hold the timing only (as in the b-api chart).
+## @param livenessProbe Timing of the liveness probe
+livenessProbe: {failureThreshold: 3, initialDelaySeconds: 5, periodSeconds: 15, timeoutSeconds: 3}
+## @param readinessProbe Timing of the readiness probe
+readinessProbe: {failureThreshold: 3, initialDelaySeconds: 5, periodSeconds: 10, timeoutSeconds: 3}
 
 ## @param podDisruptionBudget.maxUnavailable Pods that may be evicted at once (with global.cluster.pdb.enabled)
 podDisruptionBudget:

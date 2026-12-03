@@ -86,8 +86,8 @@ def test_values_follow_the_it_deployment_rules() -> None:
     rules = values["config"]["metrics"]["rules"]
     assert set(rules) == {"down", "serverErrors", "llmErrors", "slowRequests", "describeFailures"}
     assert all({"enabled", "for", "labels"} <= set(rule) for rule in rules.values())
-    assert values["probes"]["liveness"]["httpGet"] == {"path": "/health", "port": "management"}
-    assert values["probes"]["readiness"]["httpGet"] == {"path": "/health", "port": "api"}
+    assert "httpGet" not in values["livenessProbe"] and "httpGet" not in values["readinessProbe"]
+    assert values["config"]["bApiBaseUrl"] == "http://bildungs-api:8080"
 
 
 def render(*args: str) -> list[dict]:
@@ -155,7 +155,7 @@ def test_selectors_never_carry_the_version() -> None:
 
 @needs_helm
 def test_probe_overrides_reach_the_deployment() -> None:
-    docs = kinds(render("--set", "probes.readiness.periodSeconds=7", "--set", "probes.liveness.failureThreshold=5"))
+    docs = kinds(render("--set", "readinessProbe.periodSeconds=7", "--set", "livenessProbe.failureThreshold=5"))
     container = docs["Deployment"]["spec"]["template"]["spec"]["containers"][0]
     assert container["readinessProbe"]["periodSeconds"] == 7
     assert container["livenessProbe"]["failureThreshold"] == 5
@@ -211,6 +211,14 @@ def test_a_single_alert_can_be_switched_off() -> None:
     docs = kinds(render(*ALL_ON, "--set", "config.metrics.rules.describeFailures.enabled=false"))
     alerts = {r["alert"] for g in docs["PrometheusRule"]["spec"]["groups"] for r in g["rules"]}
     assert alerts == ALERTS - {"TopicTreeDescribeFailures"}
+
+
+@needs_helm
+def test_down_alert_needs_the_service_monitor() -> None:
+    # Review: without a scraped target `absent(up{…})` is true forever.
+    docs = kinds(render("--api-versions", "monitoring.coreos.com/v1", "--set", "global.metrics.rules.enabled=true"))
+    alerts = {r["alert"] for g in docs["PrometheusRule"]["spec"]["groups"] for r in g["rules"]}
+    assert alerts == ALERTS - {"TopicTreeDown"}
 
 
 @needs_helm
