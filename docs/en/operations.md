@@ -121,7 +121,9 @@ Test and staging update without `helm upgrade` (Leitfaden ch. 4): push to a bran
 pattern `^topic-tree-[0-9a-f]+-[0-9a-z]+$`) deletes the pods → Kubernetes pulls the new image because of
 `global.image.pullPolicy: Always`. Precondition: the release follows the branch tag (`image.tag: <branch-slug>`).
 Agent and namespace are the b-api's (`…/k8s-agents:edu-sharing`, `b-api-staging`) until T6 names them for this
-service; until then the job starts by hand after a push to `v2`. First install, chart changes and production still go
+service. **Status:** include and job are commented out in `.gitlab-ci.yml` because this project may not read the
+component `edu-sharing/ci-cd-components/kubernetes` (otherwise the whole pipeline is invalid). T6 has to grant access;
+then uncomment both blocks, and the job starts by hand after a push to `v2`. First install, chart changes and production still go
 through `helm upgrade` with a fixed version.
 
 ## Setup in the b-api

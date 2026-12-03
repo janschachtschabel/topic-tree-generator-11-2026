@@ -16,7 +16,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Stabile Version** | `vorhanden` (`2.2.0`, Tag `v2.2.0`, Image + OCI-Chart auf GHCR) · nächstes Release mit Leitfaden-Anpassung (Chart nicht abwärtskompatibel): `3.0.0` empfohlen, `In Klärung` |
 | **Technischer Owner** | Jan Schachtschabel · Vertretung `In Klärung` |
 | **Jira** | `vorhanden` (WLO-87) |
-| **Autodeployment** | `In Klärung` (`delete-pod` eingebunden, Job `deploy-k8s-staging` manuell bis T6 Agent und Namespace bestätigt) |
+| **Autodeployment** | `In Klärung` (`delete-pod` vorbereitet, auskommentiert: Projekt hat keinen Zugriff auf die Komponente; T6 muss Zugriff, Agent und Namespace freigeben) |
 | **Deployment Status** | `extern` (Docker-Testinstanz) · `staging` (`0.4.0`, Upgrade vorbereitet) · `prod` (ausstehend) |
 | **Repository** | `vorhanden` ([GitLab][repo], Branch `v2`; Abgleich auf aktuellen Stand `In Klärung`) |
 | **OpenAPI Spec** | `vorhanden` (`GET /openapi.json`, `/docs`, `/redoc`; [API-Referenz][api]) |
@@ -99,7 +99,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 - b-api: Proxy `topic-tree` + Route `topic-tree-generator` einrichten
 - Version des nächsten Releases festlegen (`3.0.0` empfohlen), dann Tag setzen
 - Staging: Upgrade auf das neue Release (Deployment einmal mit `--cascade=orphan` löschen), Kostenmessung
-- T6: Namespaces für NetworkPolicy, Agent und Namespace für `delete-pod`, Registry-Pfad (`projects/wlo` oder `community`), Vertretung benennen, festlegen wer Updates anstößt
+- T6: Namespaces für NetworkPolicy, Zugriff auf die `delete-pod`-Komponente, Agent und Namespace, Registry-Pfad (`projects/wlo` oder `community`), Vertretung benennen, festlegen wer Updates anstößt
 - GitLab-Branch `v2` auf den aktuellen Stand abgleichen
 
 [repo]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/tree/v2
