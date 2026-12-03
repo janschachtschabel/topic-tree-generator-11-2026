@@ -40,7 +40,7 @@ v2 lives at `POST /v2/topic-tree`. Active plan: `docs/plans/2026-11-24-topic-tre
 - A delegation token (`Authorization: Bearer bdt_…`) is forwarded unchanged to the b-api and nothing else;
   never log, store or reformat it. Never send `X-API-KEY` or `X-Edu-*` headers.
 - No silent gaps: every failed LLM step yields an entry in `warnings`; never return a partial tree without one.
-- LLM calls never stream (the b-api cuts streams after ~30 s).
+- LLM calls never stream: no partial result is needed and the b-api never retries an aborted stream (its old 30-s cut is gone since 26.11.2026; streams may run 15 min).
 - Error responses are JSON `{"error": {"code", "message", "trace_id"}}`; never echo exception text to clients.
 - Fetching `ref` URLs only from hosts in `REF_ALLOWED_HOSTS`, with size and time limits.
 - Secrets only from env; never in logs, OpenAPI examples, or tests' fixtures that resemble real keys.
