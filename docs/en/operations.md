@@ -47,12 +47,12 @@ autoscaling stay off until the environment turns them on:
 ```shell
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version X.Y.Z \
+  --version 0.5.0 \
   --namespace b-api-staging \
   -f values-staging.yaml
 ```
 
-`X.Y.Z` is the first release with this chart layout; the published chart `2.2.0` still has the old values. The
+`0.5.0` is the first release with this chart layout; the older chart `2.2.0` still has the old values (since 0.5.0 the numbering follows the GitLab line 0.4.0 → 0.5.0). The
 service runs in the b-api's namespace (the Leitfaden's assumption until T6 decides); in a namespace of its own set
 `config.bApiBaseUrl` to the b-api's address and use the `extraIngress` block instead of `networkPolicy.clients`.
 
@@ -146,7 +146,7 @@ By the b-api admin (values from the service profile, section 2):
 ```shell
 kubectl -n topic-tree rollout status deploy/topic-tree
 kubectl -n topic-tree port-forward deploy/topic-tree 9000:9000 8000:8000
-curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"2.2.0","vocab_snapshot":"…"}
+curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"0.5.0","vocab_snapshot":"…"}
 curl -s localhost:9000/ready     # {"status":"ready","reason":null}; otherwise reason LLM_NOT_CONFIGURED
 curl -s localhost:9000/metrics | grep topic_tree_
 curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/v2/topic-tree \
