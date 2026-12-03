@@ -2,7 +2,7 @@
 
 > 🇬🇧 English version: [`../en/service-profile.md`](../en/service-profile.md) · Details zu Betrieb, Runbook und Messungen: [Betriebshandbuch][betrieb]
 
-Stand: **03.12.2026** · Version: **`3.0.0`** (GitHub; GitLab-Release `0.5.0`) · Repository: [GitLab, Branch `v2`][repo]
+Stand: **03.12.2026** · Version: **`3.0.1`** (GitHub; GitLab-Release `0.5.1`) · Repository: [GitLab, Branch `v2`][repo]
 
 Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorhanden` · `In Klärung` / `In Nacharbeit` (vor Übergabe an T6 offen)
 
@@ -13,14 +13,14 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Service** | `topic-tree` (Themenbaum-Dienst) |
 | **Funktionalität / Kurzbeschreibung** | Erzeugt Themenbäume (Sammlungsstrukturen) für Bildungsinhalte: aus einem Thema, einem Strukturdokument wie einem Lehrplan, aus Ordnern und Dateien oder aus unstrukturierten Inhalten. Entwürfe lassen sich mit Rückmeldungen weiterentwickeln, Inhalte werden den Knoten zugeordnet. |
 | **Fähigkeiten / Use Cases** | • `topic`: Baum aus einem Thema<br>• `document`: Baum aus Strukturdokument (z. B. Lehrplan)<br>• `folders`: Baum aus Ordnern und Dateien<br>• `contents`: Baum aus unstrukturierten Inhalten<br>• `refine`: Baum überarbeiten (Text-Rückmeldung oder gezielte Änderungen `add`/`remove`/`move`/`edit`/`split` …)<br>• `describe`: neue Knotenbeschreibungen mit Baum als Kontext<br>• `assign_only`: Inhalte in bestehenden Baum einsortieren (auch Repo-Sammlungen, `nodeId` bleibt)<br>• Inhaltszuordnung mit Konfidenz<br>• Vokabular-Klassifikation (SkoHub-URIs)<br>• Kombinationen (z. B. Thema + Dokument + Inhalte) |
-| **Stabile Version** | `vorhanden` (GitLab-Tag `0.5.0`, Image + Chart `0.5.0` aus der GitLab-CI; gebaut aus GitHub `3.0.0` (Tag `v3.0.0`, Image + Chart auf GHCR), GitLab und GitHub zählen getrennt) |
+| **Stabile Version** | `vorhanden` (GitLab-Tag `0.5.1`, Image + Chart `0.5.1` aus der GitLab-CI; gebaut aus GitHub `3.0.1` (Tag `v3.0.1`, Image + Chart auf GHCR), GitLab und GitHub zählen getrennt) |
 | **Technischer Owner** | Jan Schachtschabel · Vertretung `In Klärung` |
 | **Jira** | `vorhanden` (WLO-87) |
 | **Autodeployment** | `In Klärung` (`delete-pod` vorbereitet, auskommentiert: Projekt hat keinen Zugriff auf die Komponente; T6 muss Zugriff, Agent und Namespace freigeben) |
-| **Deployment Status** | `extern` (Docker-Testinstanz) · `staging` (`0.4.0`, Upgrade auf `0.5.0` vorbereitet) · `prod` (ausstehend) |
-| **Repository** | `vorhanden` ([GitLab][repo], Branch `v2` und `main` auf Stand GitHub `3.0.0`; Entwicklung auf GitHub, gespiegelt) |
+| **Deployment Status** | `extern` (Docker-Testinstanz) · `staging` (`0.4.0`, Upgrade auf `0.5.1` vorbereitet) · `prod` (ausstehend) |
+| **Repository** | `vorhanden` ([GitLab][repo], Branch `v2` und `main` auf Stand GitHub `3.0.1`; Entwicklung auf GitHub, gespiegelt) |
 | **OpenAPI Spec** | `vorhanden` (`GET /openapi.json`, `/docs`, `/redoc`; [API-Referenz][api]) |
-| **Pipeline und Git-Tags** | `vorhanden` ([`.gitlab-ci.yml`][gitlabci]; Lint, Tests, Helm-Lint; je Branch Image `:<branch-slug>` + Chart `0.0.0-<slug>`, je Tag Image + Chart mit der Version aus dem GitLab-Tag (`0.5.0`); kein `latest`) |
+| **Pipeline und Git-Tags** | `vorhanden` ([`.gitlab-ci.yml`][gitlabci]; Lint, Tests, Helm-Lint; je Branch Image `:<branch-slug>` + Chart `0.0.0-<slug>`, je Tag Image + Chart mit der Version aus dem GitLab-Tag (`0.5.1`); kein `latest`) |
 | **Endpunkte** | `vorhanden` (öffentlich: `POST /v2/topic-tree`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; Infrastruktur: `/_ping`, `/health`, `/ready`, `/metrics`) |
 | **Endpunkte auf zwei Ports** | `vorhanden` (`8000` öffentlich; `9000` intern: `/health`, `/ready`, `/metrics`) |
 | **Header / Content-Types** | `geprüft` (nur JSON; `Authorization: Bearer bdt_…`, `b3`/`X-B3-*`, `x-client-trace-id`; Erfolg immer `200`, kein 201/202/204; keine personenbezogenen GET-Antworten, daher kein `Cache-Control` nötig) |
@@ -97,7 +97,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 ## Offen vor Übergabe an T6
 
 - b-api: Proxy `topic-tree` + Route `topic-tree-generator` einrichten
-- Staging: Upgrade auf `0.5.0` (Deployment einmal mit `--cascade=orphan` löschen), Kostenmessung
+- Staging: Upgrade auf `0.5.1` (Deployment einmal mit `--cascade=orphan` löschen), Kostenmessung
 - T6: Namespaces für NetworkPolicy, Zugriff auf die `delete-pod`-Komponente, Agent und Namespace, Registry-Pfad (`projects/wlo` oder `community`), Vertretung benennen, festlegen wer Updates anstößt
 
 [repo]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/tree/v2

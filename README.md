@@ -94,7 +94,7 @@ Uses [`docker-compose.yml`](docker-compose.yml) with Traefik HTTPS labels and ze
 To pin a specific release tag (recommended for staging/production) instead of the branch image `:main`:
 
 ```shell
-IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.0.0 docker compose up -d
+IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.0.1 docker compose up -d
 ```
 
 ### Option C: Kubernetes / Helm Chart (`deploy/helm/topic-tree`)
