@@ -1,6 +1,6 @@
-# Lint, tests, chart checks, images and charts per branch and release, autodeployment to staging (Leitfaden Kap. 4,
-# Anhang B; autodeployment prepared but commented out). Branch builds: image `:$CI_COMMIT_REF_SLUG`, chart `0.0.0-<slug>`. Tags vX.Y.Z (= pyproject version):
-# image and chart `X.Y.Z`. Never `latest`, never a commit SHA.
+# Lint, tests, chart checks, images and charts per branch and release (Leitfaden Kap. 4, Anhang B); autodeployment
+# to staging is prepared but commented out. Branch builds: image `:$CI_COMMIT_REF_SLUG`, chart `0.0.0-<slug>`.
+# Tags vX.Y.Z (= pyproject version): image and chart `X.Y.Z`. Never `latest`, never a commit SHA.
 stages:
   - test
   - build
