@@ -2,7 +2,7 @@
 
 > 🇩🇪 Deutsche Fassung: [`../de/steckbrief.md`](../de/steckbrief.md) (authoritative for the T6 handover) · Operations, runbook and measurements: [operations guide][ops]
 
-As of: **03.12.2026** · Version: **`2.2.0`** · Repository: [GitLab, branch `v2`][repo]
+As of: **03.12.2026** · Version: **`0.5.0`** · Repository: [GitLab, branch `v2`][repo]
 
 Status: `present` / `verified` (implemented, backed by tests) · `not present` · `being clarified` / `follow-up` (open before handover to T6)
 
@@ -13,7 +13,7 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 | **Service** | `topic-tree` (Themenbaum-Dienst) |
 | **Functionality / short description** | Generates topic trees (collection structures) for educational content: from a topic, a structure document such as a curriculum, from folders and files or from unstructured contents. Drafts can be developed further with feedback; contents are assigned to the nodes. |
 | **Capabilities / use cases** | • `topic`: tree from a topic<br>• `document`: tree from a structure document (e.g. curriculum)<br>• `folders`: tree from folders and files<br>• `contents`: tree from unstructured contents<br>• `refine`: revise a tree (text feedback or targeted changes `add`/`remove`/`move`/`edit`/`split` …)<br>• `describe`: new node descriptions with the tree as context<br>• `assign_only`: sort contents into an existing tree (also repository collections, `nodeId` kept)<br>• Content assignment with confidence<br>• Vocabulary classification (SkoHub URIs)<br>• Combinations (e.g. topic + document + contents) |
-| **Stable version** | `present` (`2.2.0`, tag `v2.2.0`, image + OCI chart on GHCR) · next release with the guide adaptation (chart not backward compatible): `3.0.0` recommended, `being clarified` |
+| **Stable version** | `present` (`0.5.0`, tag `v0.5.0` on GitLab and GitHub, image + chart from both CIs; follows GitLab `0.4.0`, supersedes the GitHub interim versions `2.x`) |
 | **Technical owner** | Jan Schachtschabel · deputy `being clarified` |
 | **Jira** | `present` (WLO-87) |
 | **Autodeployment** | `being clarified` (`delete-pod` prepared, commented out: the project has no access to the component; T6 has to grant access, agent and namespace) |

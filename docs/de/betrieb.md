@@ -48,12 +48,12 @@ PodDisruptionBudget und Autoscaling sind aus, bis die Umgebung sie einschaltet:
 ```shell
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version X.Y.Z \
+  --version 0.5.0 \
   --namespace b-api-staging \
   -f values-staging.yaml
 ```
 
-`X.Y.Z` ist das erste Release mit diesem Chart-Aufbau; das veröffentlichte Chart `2.2.0` hat noch die alten Werte.
+`0.5.0` ist das erste Release mit diesem Chart-Aufbau; das ältere Chart `2.2.0` hat noch die alten Werte (die Zählung folgt seit 0.5.0 wieder der GitLab-Reihe 0.4.0 → 0.5.0).
 Der Dienst läuft im Namespace der b-api (Annahme des Leitfadens, bis T6 entscheidet); in einem eigenen Namespace
 `config.bApiBaseUrl` auf die Adresse der b-api setzen und statt `networkPolicy.clients` den `extraIngress`-Block
 nutzen.
@@ -148,7 +148,7 @@ Durch den b-api-Admin (Werte aus dem Steckbrief, Abschnitt 2):
 ```shell
 kubectl -n topic-tree rollout status deploy/topic-tree
 kubectl -n topic-tree port-forward deploy/topic-tree 9000:9000 8000:8000
-curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"2.2.0","vocab_snapshot":"…"}
+curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"0.5.0","vocab_snapshot":"…"}
 curl -s localhost:9000/ready     # {"status":"ready","reason":null}; sonst reason LLM_NOT_CONFIGURED
 curl -s localhost:9000/metrics | grep topic_tree_
 curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/v2/topic-tree \
