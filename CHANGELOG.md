@@ -1,11 +1,10 @@
 # Changelog
 
-## 0.5.0 (2026-12-03)
+## 3.0.0 (2026-12-03)
 
-Version numbering: `0.5.0` follows the GitLab release `0.4.0` (old `main`). The GitHub releases `2.0.0`–`2.2.0` were
-interim versions of the same rewrite; from `0.5.0` on, GitHub and GitLab use one numbering. GitLab `main` now holds
-this code (merge of branch `v2`, old history kept).
-
+Version numbering: GitHub and GitLab number their releases separately, and not every GitHub release goes to GitLab.
+GitLab `0.5.0` (after GitLab `0.4.0`) is built from this version; its release jobs take image and chart version from
+the GitLab tag.
 
 Fixed
 - GitLab pipeline on `v2` was invalid (pipeline #204396): this project may not read the `delete-pod` component.

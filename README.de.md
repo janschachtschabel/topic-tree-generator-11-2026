@@ -96,7 +96,7 @@ Nutzt [`docker-compose.yml`](docker-compose.yml) mit Traefik-HTTPS-Labels; beim 
 Statt des Branch-Images `:main` ein bestimmtes Release-Tag festlegen (für Staging und Produktion empfohlen):
 
 ```shell
-IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:0.5.0 docker compose up -d
+IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.0.0 docker compose up -d
 ```
 
 ### Variante C: Kubernetes / Helm-Chart (`deploy/helm/topic-tree`)
@@ -112,7 +112,7 @@ helm upgrade --install topic-tree ./deploy/helm/topic-tree \
   --set image.name=topic-tree-generator-11-2026 \
   --set config.bApiBaseUrl=https://b-api.staging.openeduhub.net
 
-# Veröffentlichtes OCI-Chart (je Release-Tag vX.Y.Z, dieser Aufbau ab 0.5.0; das Chart 2.2.0 hat noch die alte Werte-Struktur)
+# Veröffentlichtes OCI-Chart (je Release-Tag vX.Y.Z, dieser Aufbau ab 3.0.0; das Chart 2.2.0 hat noch die alte Werte-Struktur)
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree --version X.Y.Z \
   --set global.image.registry=ghcr.io --set global.image.repository=janschachtschabel \

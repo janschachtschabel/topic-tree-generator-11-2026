@@ -94,3 +94,19 @@ def test_ci_fetches_the_common_lib_before_using_the_chart() -> None:
     )
     assert publish.index("helm dependency update") < publish.index("helm package")
     assert 'helm dependency update "$CHART"' in _gitlab()[".helm"]["before_script"]
+
+
+def test_gitlab_releases_take_their_version_from_the_tag() -> None:
+    # GitLab numbers its releases on its own (e.g. v0.5.0 built from GitHub 3.0.0): image and chart take the
+    # version from the tag, not from pyproject.toml.
+    gitlab = _gitlab()
+    image = " ".join(gitlab["image release"]["script"])
+    chart = " ".join(gitlab["chart release"]["before_script"])
+    for script in (image, chart):
+        assert 'VERSION="${CI_COMMIT_TAG#v}"' in script
+        assert "pyproject.toml" not in script
+    assert '"$IMAGE:$VERSION"' in image
+    assert 'CHART_VERSION="$VERSION" APP_VERSION="$VERSION"' in chart
+    # GitLab's own tags have no "v" (0.3.0, 0.4.0); both spellings start a release.
+    for job in ("image release", "chart release"):
+        assert gitlab[job]["rules"] == [{"if": r"$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/"}]

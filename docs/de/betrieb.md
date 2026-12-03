@@ -48,12 +48,13 @@ PodDisruptionBudget und Autoscaling sind aus, bis die Umgebung sie einschaltet:
 ```shell
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version 0.5.0 \
+  --version 3.0.0 \
   --namespace b-api-staging \
   -f values-staging.yaml
 ```
 
-`0.5.0` ist das erste Release mit diesem Chart-Aufbau; das ältere Chart `2.2.0` hat noch die alten Werte (die Zählung folgt seit 0.5.0 wieder der GitLab-Reihe 0.4.0 → 0.5.0).
+`3.0.0` ist das erste Release mit diesem Chart-Aufbau; das ältere Chart `2.2.0` hat noch die alten Werte. GitLab zählt
+seine Releases getrennt (GitLab `0.5.0` = GitHub `3.0.0`, Image und Chart unter `docker.edu-sharing.com`).
 Der Dienst läuft im Namespace der b-api (Annahme des Leitfadens, bis T6 entscheidet); in einem eigenen Namespace
 `config.bApiBaseUrl` auf die Adresse der b-api setzen und statt `networkPolicy.clients` den `extraIngress`-Block
 nutzen.
@@ -148,7 +149,7 @@ Durch den b-api-Admin (Werte aus dem Steckbrief, Abschnitt 2):
 ```shell
 kubectl -n topic-tree rollout status deploy/topic-tree
 kubectl -n topic-tree port-forward deploy/topic-tree 9000:9000 8000:8000
-curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"0.5.0","vocab_snapshot":"…"}
+curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"3.0.0","vocab_snapshot":"…"}
 curl -s localhost:9000/ready     # {"status":"ready","reason":null}; sonst reason LLM_NOT_CONFIGURED
 curl -s localhost:9000/metrics | grep topic_tree_
 curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/v2/topic-tree \
@@ -262,6 +263,9 @@ des Modells (`outcome=ok`, aber Warnungen): Modell der Route prüfen. Schwere `i
   3. Tag `vX.Y.Z` auf den Merge-Commit in `main` setzen und pushen. Die CI prüft Tag = Version und dass der Tag auf
      `main` liegt, und veröffentlicht Image `X.Y.Z`/`X.Y` und Chart `X.Y.Z`. Eine Version wird nie zweimal
      veröffentlicht. Ein Push auf `main` veröffentlicht nur das Image `:main`, nie `latest`.
+     GitLab zählt getrennt: nicht jeder GitHub-Tag geht nach GitLab. Ein GitLab-Tag `A.B.C` (wie `0.4.0`, auch `vA.B.C`) baut Image und Chart
+     `A.B.C` aus dem Tag (nicht aus `pyproject.toml`); der Tag-Text nennt die zugrunde liegende GitHub-Version.
+     `/health` meldet weiter die GitHub-Version aus dem Code.
   4. Löst der Tag keinen Lauf aus, den Workflow `ci` per *Run workflow* auf dem Tag starten (veröffentlicht nur, was
      fehlt).
 - **Abhängigkeiten:** Der CI-Job `audit` meldet bekannte Lücken (`pip-audit`); Dependabot-PRs sind pausiert, die
