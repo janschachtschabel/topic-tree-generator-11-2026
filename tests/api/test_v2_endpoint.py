@@ -168,6 +168,13 @@ async def test_upstream_rejection_points_to_the_llm_configuration(status: int) -
         ("Model pricing unavailable for openai/typo", 502, False),
         ("Endpoint NOT_ELIGIBLE (HTTP 403)", 502, False),
         ("No deployment could serve model 'topic-tree-generator'", 503, True),
+        # Leitfaden 03.12.2026: b-api errors are {"error": "<string>"}; the SDK keeps the parsed body.
+        (
+            str({"error": "No deployment could serve model 'topic-tree-generator' (NOT_ELIGIBLE); attempts: 1"}),
+            502,
+            False,
+        ),
+        (str({"error": "SERVER_BUSY"}), 503, True),
     ],
 )
 async def test_permanent_vs_transient_503_from_bapi(detail: str, expected_status: int, expect_retry: bool) -> None:

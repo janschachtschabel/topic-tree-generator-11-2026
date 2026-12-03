@@ -1,18 +1,24 @@
-{{- if .Values.serviceMonitor.enabled }}
+{{- if .Capabilities.APIVersions.Has "monitoring.coreos.com/v1" }}
+{{- if .Values.global.metrics.servicemonitor.enabled }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: {{ include "topic-tree.fullname" . }}
+  name: {{ include "edusharing_common_lib.names.name" . }}
   labels:
-    {{- include "topic-tree.labels" . | nindent 4 }}
-    {{- with .Values.serviceMonitor.labels }}
+    {{- include "edusharing_common_lib.labels.app" . | nindent 4 }}
+    {{- with .Values.config.metrics.extraLabels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
-  selector:
-    matchLabels: {{- include "topic-tree.selectorLabels" . | nindent 6 }}
   endpoints:
-    - port: internal
-      path: /metrics
-      interval: {{ .Values.serviceMonitor.interval }}
+  - path: /metrics
+    port: http-management
+    interval: {{ .Values.global.metrics.scrape.interval }}
+    scrapeTimeout: {{ .Values.global.metrics.scrape.timeout }}
+  selector:
+    matchLabels: {{ include "edusharing_common_lib.labels.app" . | nindent 6 }}
+  namespaceSelector:
+    matchNames:
+    - {{ .Release.Namespace }}
+{{- end }}
 {{- end }}

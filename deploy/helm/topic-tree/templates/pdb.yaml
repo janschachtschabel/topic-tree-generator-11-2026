@@ -1,11 +1,11 @@
-{{- if .Values.podDisruptionBudget.enabled }}
+{{- if .Values.global.cluster.pdb.enabled }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "topic-tree.fullname" . }}
-  labels: {{- include "topic-tree.labels" . | nindent 4 }}
+  name: {{ include "edusharing_common_lib.names.name" . }}
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
 spec:
   maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
   selector:
-    matchLabels: {{- include "topic-tree.selectorLabels" . | nindent 6 }}
+    matchLabels: {{ include "edusharing_common_lib.labels.app" . | nindent 6 }}
 {{- end }}

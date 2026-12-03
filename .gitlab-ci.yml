@@ -1,7 +1,14 @@
-# Lint, test, chart checks, and image build. Tags vX.Y.Z must equal the version in pyproject.toml.
+# Lint, tests, chart checks, images and charts per branch and release, autodeployment to staging (Leitfaden Kap. 4,
+# Anhang B). Branch builds: image `:$CI_COMMIT_REF_SLUG`, chart `0.0.0-<slug>`. Tags vX.Y.Z (= pyproject version):
+# image and chart `X.Y.Z`. Never `latest`, never a commit SHA.
 stages:
   - test
   - build
+  - deploy
+
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
 
 variables:
   UV_VERSION: "0.9"
@@ -9,16 +16,38 @@ variables:
   BASE_LAYER: bookworm-slim
   UV_LINK_MODE: copy
   UV_CACHE_DIR: .uv-cache
-  IMAGE: $DOCKER_REGISTRY/projects/wlo/topic-tree
+  SERVICE: topic-tree
+  # Must match global.image.registry/global.image.repository/image.name in the chart values.
+  IMAGE: $DOCKER_REGISTRY/projects/wlo/$SERVICE
+  CHART: deploy/helm/$SERVICE
+
+include:
+  # Deletes the pods after a branch build; Kubernetes pulls the new branch image again (pullPolicy Always).
+  # Agent and namespace as for the b-api until T6 names them for this service (Leitfaden Kap. 8).
+  - component: ${CI_SERVER_FQDN}/edu-sharing/ci-cd-components/kubernetes/delete-pod@main
+    inputs:
+      suffix: "-staging"
+      cluster-agent: "edu-sharing/k8s-cicd/k8s-agents:edu-sharing"
+      cluster-namespace: "b-api-staging"
+      pod-name: "^topic-tree-[0-9a-f]+-[0-9a-z]+$"
 
 .uv:
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  interruptible: true
   cache:
     - key:
         files: [uv.lock]
       paths: [$UV_CACHE_DIR]
   before_script:
     - uv sync --frozen
+
+.helm:
+  image:
+    name: alpine/helm:3.16.3
+    entrypoint: [""]
+  interruptible: true
+  before_script:
+    - helm dependency update "$CHART"
 
 lint:
   extends: .uv
@@ -39,28 +68,34 @@ tests:
     - uv run pytest -q
 
 chart:
+  extends: .helm
   stage: test
-  image:
-    name: alpine/helm:3.16.3
-    entrypoint: [""]
   script:
-    - helm lint --strict deploy/helm/topic-tree
-    - helm template t deploy/helm/topic-tree --set networkPolicy.enabled=true --set autoscaling.enabled=true > rendered.yaml
+    - helm lint --strict "$CHART"
+    - helm template t "$CHART" > rendered-default.yaml
+    - >-
+      helm template t "$CHART" --api-versions monitoring.coreos.com/v1
+      --set global.cluster.networkPolicy.enabled=true --set global.cluster.pdb.enabled=true
+      --set global.metrics.servicemonitor.enabled=true --set global.metrics.rules.enabled=true
+      --set autoscaling.enabled=true --set ingress.enabled=true --set 'ingress.hosts[0]=topic-tree.example.org'
+      > rendered.yaml
   artifacts:
-    paths: [rendered.yaml]
+    paths: [rendered.yaml, rendered-default.yaml]
 
 kubeconform:
   stage: test
   needs: [chart]
+  interruptible: true
   image:
     name: ghcr.io/yannh/kubeconform:v0.6.7-alpine
     entrypoint: [""]
   script:
-    - /kubeconform -strict -summary -ignore-missing-schemas rendered.yaml
+    - /kubeconform -strict -summary -ignore-missing-schemas rendered-default.yaml rendered.yaml
 
 .docker:
   stage: build
   image: $DIND_IMAGE
+  interruptible: true
   variables:
     DOCKER_HOST: "$DIND_HOST"
     DOCKER_DRIVER: "$DIND_DRIVER"
@@ -78,7 +113,7 @@ image branch:
   script:
     - docker buildx build --tag "$IMAGE:$CI_COMMIT_REF_SLUG" --push .
   rules:
-    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH
 
 image release:
   extends: .docker
@@ -89,21 +124,41 @@ image release:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
-chart release:
+.chart:
+  extends: .helm
   stage: build
-  image:
-    name: alpine/helm:3.16.3
-    entrypoint: [""]
   script:
-    - VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
-    - test "$CI_COMMIT_TAG" = "v$VERSION" || (echo "tag $CI_COMMIT_TAG != v$VERSION" && exit 1)
-    - helm package deploy/helm/topic-tree --destination dist/
+    - helm package "$CHART" --version "$CHART_VERSION" --app-version "$APP_VERSION" --destination dist/
     - |
       if [ -n "${CHART_REGISTRY:-}" ]; then
         echo "$DOCKER_PASSWORD" | helm registry login "$CHART_REGISTRY" -u "$DOCKER_USERNAME" --password-stdin
-        helm push "dist/topic-tree-$VERSION.tgz" "oci://$CHART_REGISTRY/projects/wlo/charts"
+        helm push "dist/$SERVICE-$CHART_VERSION.tgz" "oci://$CHART_REGISTRY/projects/wlo/charts"
       fi
   artifacts:
     paths: [dist/*.tgz]
+
+chart branch:
+  extends: .chart
+  before_script:
+    - helm dependency update "$CHART"
+    - export CHART_VERSION="0.0.0-$CI_COMMIT_REF_SLUG" APP_VERSION="$CI_COMMIT_REF_SLUG"
+  rules:
+    - if: $CI_COMMIT_BRANCH
+
+chart release:
+  extends: .chart
+  before_script:
+    - helm dependency update "$CHART"
+    - VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+    - test "$CI_COMMIT_TAG" = "v$VERSION" || (echo "tag $CI_COMMIT_TAG != v$VERSION" && exit 1)
+    - export CHART_VERSION="$VERSION" APP_VERSION="$VERSION"
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+# Job from the component (deploy-k8s + suffix): after a push to v2, by hand until T6 confirms agent and namespace.
+deploy-k8s-staging:
+  needs: ["image branch"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "v2"'
+      when: manual
+      allow_failure: true

@@ -93,7 +93,7 @@ Nutzt [`docker-compose.yml`](docker-compose.yml) mit Traefik-HTTPS-Labels; beim 
    Container-Port `8000`; Port `9000` bleibt rein intern. Danach `HOST_BIND=127.0.0.1` setzen, um den unverschlüsselten
    direkten Port zu schließen.
 
-Statt `:latest` ein bestimmtes Release-Tag festlegen (für Staging und Produktion empfohlen):
+Statt des Branch-Images `:main` ein bestimmtes Release-Tag festlegen (für Staging und Produktion empfohlen):
 
 ```shell
 IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:2.2.0 docker compose up -d
@@ -101,24 +101,26 @@ IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:2.2.0 docker compos
 
 ### Variante C: Kubernetes / Helm-Chart (`deploy/helm/topic-tree`)
 
-Ein produktionsreifes Helm-Chart (`version` = `appVersion` = `2.2.0`, ohne Root-Rechte mit `uid=10001`, `readOnlyRootFilesystem: true`, `Service` mit zwei Ports `:8000` / `:9000`, `NetworkPolicy`, `ServiceMonitor`, `PrometheusRule`, `HPA`, `PodDisruptionBudget`) liegt unter [`deploy/helm/topic-tree/`](deploy/helm/topic-tree/) und wird zu jedem Release-Tag `vX.Y.Z` als OCI-Artefakt veröffentlicht (Vorlage für die b-api-Route: [`deploy/b-api/route-topic-tree-generator.json`](deploy/b-api/route-topic-tree-generator.json)):
+Ein produktionsreifes Helm-Chart nach den IT-Vorgaben von T6 (edu-sharing Common Lib als Abhängigkeit, Werte wie im b-api-Chart, `global.image.pullPolicy: Always`, ohne Root-Rechte mit `uid=10001`, `readOnlyRootFilesystem: true`, `ClusterIP`-Service mit zwei Ports `:8000` / `:9000`; abschaltbar und im Standard aus: `NetworkPolicy`, `ServiceMonitor`, `PrometheusRule`, `Ingress`, `HPA`, `PodDisruptionBudget`) liegt unter [`deploy/helm/topic-tree/`](deploy/helm/topic-tree/) und wird zu jedem Release-Tag `vX.Y.Z` als OCI-Artefakt veröffentlicht (Vorlage für die b-api-Route: [`deploy/b-api/route-topic-tree-generator.json`](deploy/b-api/route-topic-tree-generator.json)):
 
 ```shell
-# Aus dem veröffentlichten OCI-Helm-Chart installieren (Tag v2.2.0)
-helm upgrade --install topic-tree \
-  oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version 2.2.0 \
-  --set image.repository=ghcr.io/janschachtschabel/topic-tree-generator-11-2026 \
-  --set image.tag=2.2.0 \
-  --set config.bApiBaseUrl=https://b-api.staging.openeduhub.net \
-  --set config.bApiRoute=topic-tree-generator
+# Aus dem lokalen Chart mit dem GHCR-Image (ohne eigene Werte zieht es docker.edu-sharing.com/projects/wlo/topic-tree)
+helm dependency update ./deploy/helm/topic-tree
+helm upgrade --install topic-tree ./deploy/helm/topic-tree \
+  --set global.image.registry=ghcr.io \
+  --set global.image.repository=janschachtschabel \
+  --set image.name=topic-tree-generator-11-2026 \
+  --set config.bApiBaseUrl=https://b-api.staging.openeduhub.net
 
-# Oder direkt aus dem lokalen Chart im Repository installieren bzw. rendern
-helm upgrade --install topic-tree ./deploy/helm/topic-tree -f values-custom.yaml
+# Veröffentlichtes OCI-Chart (je Release-Tag vX.Y.Z; das Chart 2.2.0 hat noch die alte Werte-Struktur)
+helm upgrade --install topic-tree \
+  oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree --version X.Y.Z \
+  --set global.image.registry=ghcr.io --set global.image.repository=janschachtschabel \
+  --set image.name=topic-tree-generator-11-2026
 ```
 
 Hinter der b-api braucht das Chart kein Secret. Was das Plattform-Team einrichten muss (Proxy-Eintrag und Route in der
-b-api, NetworkPolicy-Partner und Egress, Monitoring-Labels), die Prüfung nach der Installation, Upgrades, Rollback und
+b-api, Namespace der b-api für die NetworkPolicy, Monitoring-Labels, Autodeployment), die Prüfung nach der Installation, Upgrades, Rollback und
 ein Runbook für jeden Alarm stehen im [Betriebshandbuch](docs/de/betrieb.md).
 
 ### Variante D: Lokale Python-Entwicklung (ohne Docker)
@@ -152,7 +154,7 @@ Alle Einstellungen werden aus Umgebungsvariablen oder `.env` gelesen und haben S
 | Variable | Standard | Beschreibung |
 |---|---|---|
 | `DOMAIN` | *(leer)* | Öffentlicher Hostname für Traefik (`Host(...)`), z. B. `trees.example.org` (ohne Schema, Port oder Pfad). |
-| `IMAGE` | `ghcr.io/...:latest` | Referenz auf das fertige Image für `docker-compose.yml`. |
+| `IMAGE` | `ghcr.io/...:main` | Referenz auf das fertige Image für `docker-compose.yml`. |
 | `TRAEFIK_NETWORK` | `topic-tree-web` | Name des Docker-Netzes, das Traefik und der Dienst-Container nutzen. |
 | `TRAEFIK_ENTRYPOINT` | `websecure` | Name des Traefik-Entrypoints für HTTPS-Routing. |
 | `TRAEFIK_CERTRESOLVER` | `letsencrypt` | Name des TLS-Zertifikat-Resolvers in Traefik. |

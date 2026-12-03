@@ -14,24 +14,35 @@ CHART = Path(__file__).resolve().parent.parent / "deploy" / "helm" / "topic-tree
 HELM = shutil.which("helm")
 needs_helm = pytest.mark.skipif(HELM is None, reason="helm not installed")
 
+# Every switch an environment may turn on (Leitfaden Kap. 4: all on renders Ingress, NetworkPolicy, ServiceMonitor,
+# PrometheusRule). The monitoring objects need the Prometheus Operator API, which `helm template` must be told about.
 ALL_ON = [
+    "--api-versions",
+    "monitoring.coreos.com/v1",
     "--set",
-    "networkPolicy.enabled=true",
+    "global.cluster.networkPolicy.enabled=true",
     "--set",
-    "networkPolicy.publicFrom[0].namespaceSelector.matchLabels.name=b-api",
+    "global.cluster.pdb.enabled=true",
     "--set",
-    "networkPolicy.internalFrom[0].namespaceSelector.matchLabels.name=monitoring",
+    "global.metrics.servicemonitor.enabled=true",
     "--set",
-    "serviceMonitor.enabled=true",
-    "--set",
-    "prometheusRule.enabled=true",
+    "global.metrics.rules.enabled=true",
     "--set",
     "autoscaling.enabled=true",
     "--set",
     "ingress.enabled=true",
     "--set",
-    "secrets.existingSecret=topic-tree-secrets",
+    "ingress.hosts[0]=topic-tree.example.org",
+    "--set",
+    "config.existingSecret=topic-tree-secrets",
 ]
+ALERTS = {
+    "TopicTreeDown",
+    "TopicTreeServerErrors",
+    "TopicTreeLLMErrors",
+    "TopicTreeSlowRequests",
+    "TopicTreeDescribeFailures",
+}
 
 
 def test_chart_version_equals_app_and_service_version() -> None:
@@ -40,11 +51,43 @@ def test_chart_version_equals_app_and_service_version() -> None:
     assert chart["version"] == chart["appVersion"] == service_version()
 
 
+def test_chart_depends_on_the_common_lib() -> None:
+    # Leitfaden Kap. 4: names, labels, image prefix and NetworkPolicy come from the edu-sharing Common Lib.
+    deps = yaml.safe_load((CHART / "Chart.yaml").read_text())["dependencies"]
+    assert deps == [
+        {
+            "name": "edu_sharing-community-common-lib",
+            "repository": "https://artifacts.edu-sharing.com/repository/helm/",
+            "version": "1.x.x",
+        }
+    ]
+    for template in (CHART / "templates").glob("*.yaml"):
+        text = template.read_text(encoding="utf-8")
+        assert "topic-tree.fullname" not in text and "topic-tree.selectorLabels" not in text, template.name
+    assert not (CHART / "templates" / "_helpers.tpl").exists()
+
+
 def test_every_value_is_documented() -> None:
     lines = (CHART / "values.yaml").read_text().splitlines()
     for i, line in enumerate(lines):
         if re.match(r"^[a-zA-Z]\w*:", line):
             assert any("## @param" in previous for previous in lines[max(0, i - 4) : i]), line
+
+
+def test_values_follow_the_it_deployment_rules() -> None:
+    values = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))
+    g = values["global"]
+    assert g["image"]["pullPolicy"] == "Always"
+    assert g["cluster"]["networkPolicy"]["enabled"] is False and g["cluster"]["pdb"]["enabled"] is False
+    assert g["metrics"]["rules"]["enabled"] is False and g["metrics"]["servicemonitor"]["enabled"] is False
+    assert values["nameOverride"] == "topic-tree" and values["image"] == {"name": "topic-tree", "tag": ""}
+    assert values["ingress"]["enabled"] is False and values["ingress"]["hosts"] == []
+    assert values["networkPolicy"] == {"enabled": None, "clients": ["bildungs-api"], "extraIngress": []}
+    rules = values["config"]["metrics"]["rules"]
+    assert set(rules) == {"down", "serverErrors", "llmErrors", "slowRequests", "describeFailures"}
+    assert all({"enabled", "for", "labels"} <= set(rule) for rule in rules.values())
+    assert "httpGet" not in values["livenessProbe"] and "httpGet" not in values["readinessProbe"]
+    assert values["config"]["bApiBaseUrl"] == "http://bildungs-api:8080"
 
 
 def render(*args: str) -> list[dict]:
@@ -58,83 +101,130 @@ def kinds(docs: list[dict]) -> dict[str, dict]:
 
 @needs_helm
 def test_helm_lint_strict_passes() -> None:
-    result = subprocess.run(
-        [HELM, "lint", "--strict", str(CHART), *ALL_ON], check=False, capture_output=True, text=True
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
+    for args in ([], ALL_ON[2:]):  # `helm lint` has no --api-versions
+        result = subprocess.run(
+            [HELM, "lint", "--strict", str(CHART), *args], check=False, capture_output=True, text=True
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
 
 
 @needs_helm
-def test_default_render_has_two_ports_probes_and_restricted_security() -> None:
+def test_default_render_needs_no_values_and_keeps_environment_parts_off() -> None:
     docs = kinds(render())
-    assert set(docs) == {"Deployment", "Service", "PodDisruptionBudget"}
+    assert set(docs) == {"ConfigMap", "Deployment", "Service"}
     pod = docs["Deployment"]["spec"]["template"]["spec"]
     assert pod["automountServiceAccountToken"] is False
-    assert docs["PodDisruptionBudget"]["spec"]["maxUnavailable"] == 1
+    assert pod["terminationGracePeriodSeconds"] >= 290
     container = pod["containers"][0]
-    assert {p["name"]: p["containerPort"] for p in container["ports"]} == {"http": 8000, "internal": 9000}
-    assert container["livenessProbe"]["httpGet"] == {"path": "/health", "port": "internal"}
-    assert container["readinessProbe"]["httpGet"] == {"path": "/health", "port": "http"}
+    assert container["image"] == f"docker.edu-sharing.com/projects/wlo/topic-tree:{service_version()}"
+    assert container["imagePullPolicy"] == "Always"
+    assert {p["name"]: p["containerPort"] for p in container["ports"]} == {"api": 8000, "management": 9000}
+    assert container["livenessProbe"]["httpGet"] == {"path": "/health", "port": "management"}
+    assert container["readinessProbe"]["httpGet"] == {"path": "/health", "port": "api"}
     sc = container["securityContext"]
     assert sc["readOnlyRootFilesystem"] is True and sc["allowPrivilegeEscalation"] is False
     assert sc["capabilities"]["drop"] == ["ALL"]
     assert pod["securityContext"]["runAsNonRoot"] is True
     assert pod["securityContext"]["seccompProfile"]["type"] == "RuntimeDefault"
     assert {"name": "tmp", "mountPath": "/tmp"} in container["volumeMounts"]
-    env = {e["name"]: e.get("value") for e in container["env"]}
-    assert env["SERVICE_ID"] == "topic-tree" and env["SERVICE_MODE"] == "bapi"
-    assert env["UI_ENABLED"] == "false"
-    assert docs["Deployment"]["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] >= 290
-    ports = {p["name"]: p["port"] for p in docs["Service"]["spec"]["ports"]}
-    assert ports == {"http": 8000, "internal": 9000}
+    assert container["envFrom"] == [{"configMapRef": {"name": "topic-tree-env"}}]
+    template_meta = docs["Deployment"]["spec"]["template"]["metadata"]
+    assert template_meta["annotations"]["checksum/configmap-env"]
+    env = docs["ConfigMap"]["data"]
+    assert env["SERVICE_ID"] == "topic-tree" and env["SERVICE_MODE"] == "bapi" and env["UI_ENABLED"] == "false"
+    assert (env["PUBLIC_PORT"], env["INTERNAL_PORT"]) == ("8000", "9000")
+    service = docs["Service"]["spec"]
+    assert service["type"] == "ClusterIP"
+    assert {p["name"]: p["port"] for p in service["ports"]} == {"http-api": 8000, "http-management": 9000}
 
 
-def test_probes_are_configurable_in_values() -> None:
-    # Leitfaden Kap. 4: values.yaml maps every setting, probes included.
-    values = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))
-    assert values["probes"]["liveness"]["httpGet"] == {"path": "/health", "port": "internal"}
-    assert values["probes"]["readiness"]["httpGet"] == {"path": "/health", "port": "http"}
-    template = (CHART / "templates" / "deployment.yaml").read_text(encoding="utf-8")
-    assert ".Values.probes.liveness" in template and ".Values.probes.readiness" in template
+@needs_helm
+def test_selectors_never_carry_the_version() -> None:
+    # A version label in a selector would make every upgrade fail (selectors are immutable).
+    docs = kinds(render(*ALL_ON))
+    selectors = [
+        docs["Deployment"]["spec"]["selector"]["matchLabels"],
+        docs["Service"]["spec"]["selector"],
+        docs["PodDisruptionBudget"]["spec"]["selector"]["matchLabels"],
+        docs["ServiceMonitor"]["spec"]["selector"]["matchLabels"],
+    ]
+    for selector in selectors:
+        assert selector and not {"app.kubernetes.io/version", "helm.sh/chart"} & set(selector), selector
+    assert selectors[0].items() <= docs["Deployment"]["spec"]["template"]["metadata"]["labels"].items()
 
 
 @needs_helm
 def test_probe_overrides_reach_the_deployment() -> None:
-    docs = kinds(render("--set", "probes.readiness.periodSeconds=7", "--set", "probes.liveness.failureThreshold=5"))
+    docs = kinds(render("--set", "readinessProbe.periodSeconds=7", "--set", "livenessProbe.failureThreshold=5"))
     container = docs["Deployment"]["spec"]["template"]["spec"]["containers"][0]
     assert container["readinessProbe"]["periodSeconds"] == 7
     assert container["livenessProbe"]["failureThreshold"] == 5
 
 
 @needs_helm
+def test_image_location_comes_from_global_values() -> None:
+    docs = kinds(
+        render(
+            "--set",
+            "global.image.registry=ghcr.io",
+            "--set",
+            "global.image.repository=janschachtschabel",
+            "--set",
+            "image.name=topic-tree-generator-11-2026",
+            "--set",
+            "image.tag=main",
+        )
+    )
+    container = docs["Deployment"]["spec"]["template"]["spec"]["containers"][0]
+    assert container["image"] == "ghcr.io/janschachtschabel/topic-tree-generator-11-2026:main"
+
+
+@needs_helm
 def test_optional_parts_render_when_enabled() -> None:
     docs = kinds(render(*ALL_ON))
     assert {"NetworkPolicy", "ServiceMonitor", "PrometheusRule", "HorizontalPodAutoscaler", "Ingress"} <= set(docs)
+    assert "replicas" not in docs["Deployment"]["spec"]
     policy = docs["NetworkPolicy"]["spec"]
-    rules = {r["ports"][0]["port"]: r["from"] for r in policy["ingress"]}
-    assert rules["http"][0]["namespaceSelector"]["matchLabels"]["name"] == "b-api"
-    assert rules["internal"][0]["namespaceSelector"]["matchLabels"]["name"] == "monitoring"
-    assert docs["ServiceMonitor"]["spec"]["endpoints"][0]["port"] == "internal"
+    assert policy["policyTypes"] == ["Ingress"]
+    rendered = yaml.safe_dump(policy)
+    assert "bildungs-api" in rendered and "cattle-monitoring-system" in rendered
+    assert docs["ServiceMonitor"]["spec"]["endpoints"][0]["port"] == "http-management"
+    backend = docs["Ingress"]["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]
+    assert backend == {"name": "topic-tree", "port": {"number": 8000}}
     container = docs["Deployment"]["spec"]["template"]["spec"]["containers"][0]
-    assert container["envFrom"] == [{"secretRef": {"name": "topic-tree-secrets"}}]
-    alerts = [r["alert"] for g in docs["PrometheusRule"]["spec"]["groups"] for r in g["rules"]]
-    assert {
-        "TopicTreeDown",
-        "TopicTreeServerErrors",
-        "TopicTreeLLMErrors",
-        "TopicTreeSlowRequests",
-        "TopicTreeDescribeFailures",
-    } == set(alerts)
-    for rule in (r for g in docs["PrometheusRule"]["spec"]["groups"] for r in g["rules"]):
+    assert {"secretRef": {"name": "topic-tree-secrets"}} in container["envFrom"]
+    rules = [r for g in docs["PrometheusRule"]["spec"]["groups"] for r in g["rules"]]
+    assert {r["alert"] for r in rules} == ALERTS
+    for rule in rules:
+        assert 'namespace="default"' in rule["expr"] and 'service="topic-tree"' in rule["expr"], rule["alert"]
         assert rule["annotations"]["description"] and "betrieb.md#" in rule["annotations"]["runbook_url"]
+
+
+@needs_helm
+def test_monitoring_objects_need_the_operator_api() -> None:
+    switches = ["--set", "global.metrics.servicemonitor.enabled=true", "--set", "global.metrics.rules.enabled=true"]
+    assert not {"ServiceMonitor", "PrometheusRule"} & set(kinds(render(*switches)))
+
+
+@needs_helm
+def test_a_single_alert_can_be_switched_off() -> None:
+    docs = kinds(render(*ALL_ON, "--set", "config.metrics.rules.describeFailures.enabled=false"))
+    alerts = {r["alert"] for g in docs["PrometheusRule"]["spec"]["groups"] for r in g["rules"]}
+    assert alerts == ALERTS - {"TopicTreeDescribeFailures"}
+
+
+@needs_helm
+def test_down_alert_needs_the_service_monitor() -> None:
+    # Review: without a scraped target `absent(up{…})` is true forever.
+    docs = kinds(render("--api-versions", "monitoring.coreos.com/v1", "--set", "global.metrics.rules.enabled=true"))
+    alerts = {r["alert"] for g in docs["PrometheusRule"]["spec"]["groups"] for r in g["rules"]}
+    assert alerts == ALERTS - {"TopicTreeDown"}
 
 
 @needs_helm
 def test_operator_labels_reach_service_monitor_and_rule() -> None:
     # Final audit: kube-prometheus-stack selects by a release label the chart could not set.
-    docs = kinds(
-        render(*ALL_ON, "--set", "serviceMonitor.labels.release=kps", "--set", "prometheusRule.labels.release=kps")
-    )
+    docs = kinds(render(*ALL_ON, "--set", "config.metrics.extraLabels.release=kps"))
     assert docs["ServiceMonitor"]["metadata"]["labels"]["release"] == "kps"
     assert docs["PrometheusRule"]["metadata"]["labels"]["release"] == "kps"
 
@@ -142,18 +232,10 @@ def test_operator_labels_reach_service_monitor_and_rule() -> None:
 def test_every_alert_has_a_runbook_section_in_both_languages() -> None:
     template = (CHART / "templates" / "prometheusrule.yaml").read_text(encoding="utf-8")
     alerts = re.findall(r"alert: (\w+)", template)
-    assert len(alerts) == 5
+    assert set(alerts) == ALERTS
     for doc in ("de/betrieb.md", "en/operations.md"):
         text = (CHART.parent.parent.parent / "docs" / doc).read_text(encoding="utf-8")
         assert all(f"### `{a}`" in text for a in alerts), doc
-
-
-@needs_helm
-def test_enabled_policy_without_peers_denies_instead_of_allowing_everyone() -> None:
-    # An ingress rule with an empty "from" list would match ALL sources in Kubernetes.
-    policy = kinds(render("--set", "networkPolicy.enabled=true"))["NetworkPolicy"]["spec"]
-    assert not policy.get("ingress")  # null or [] with policyTypes Ingress = deny all
-    assert "Ingress" in policy["policyTypes"]
 
 
 def test_gitlab_ci_kubeconform_job_uses_alpine_image_with_shell() -> None:
@@ -167,7 +249,7 @@ def test_gitlab_ci_kubeconform_job_uses_alpine_image_with_shell() -> None:
 def test_large_integer_values_are_rendered_without_float_notation() -> None:
     # Audit 2026-11-26: Helm reads numbers as float64, so `| quote` turned 10485760 into "1.048576e+07",
     # which Settings cannot parse; `int64` first keeps the plain digits.
-    template = (CHART / "templates" / "deployment.yaml").read_text(encoding="utf-8")
+    template = (CHART / "templates" / "configmap-env.yaml").read_text(encoding="utf-8")
     values = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))["config"]
     large = [name for name, value in values.items() if isinstance(value, int) and value >= 1_000_000]
     assert large

@@ -7,7 +7,7 @@
 # names are global, and equal names would merge both containers into one load-balanced service.
 services:
   topic-tree:
-    image: ${IMAGE:-ghcr.io/janschachtschabel/topic-tree-generator-11-2026:latest}
+    image: ${IMAGE:-ghcr.io/janschachtschabel/topic-tree-generator-11-2026:main}
     env_file:
       - path: .env
         required: false

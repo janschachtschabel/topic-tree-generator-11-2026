@@ -30,51 +30,67 @@ API in [`api.md`](api.md), alle Umgebungsvariablen in der [README](../../README.
 ## Voraussetzungen
 
 - Kubernetes ab 1.25 (`policy/v1` PodDisruptionBudget, `autoscaling/v2`), Helm 3.
-- Optional Prometheus Operator (für `ServiceMonitor` und `PrometheusRule`).
-- Zugriff auf das Image `ghcr.io/janschachtschabel/topic-tree-generator-11-2026:<version>` (öffentlich, ohne Login)
-  oder ein Spiegel in der Plattform-Registry.
+- Das Chart hängt von der edu-sharing Common Lib ab (`edu_sharing-community-common-lib` 1.x.x aus
+  `https://artifacts.edu-sharing.com/repository/helm/`, ohne Login); `helm dependency update` lädt sie.
+- Optional Prometheus Operator (für `ServiceMonitor` und `PrometheusRule`; ohne `monitoring.coreos.com/v1` rendert das
+  Chart beide nicht).
+- Zugriff auf das Image: GitLab-CI `docker.edu-sharing.com/projects/wlo/topic-tree:<version|branch>` (Standard im
+  Chart) oder `ghcr.io/janschachtschabel/topic-tree-generator-11-2026:<version|main>` (öffentlich, ohne Login).
 - Eine b-api mit dem Proxy-Eintrag und der LLM-Route aus [Einrichtung in der b-api](#einrichtung-in-der-b-api).
 
 ## Installation
 
-Produktion und Staging laufen mit einer festen Version, nie mit `latest`:
+Produktion läuft mit einer festen Version (Git-Tag `vX.Y.Z` → Image und Chart `X.Y.Z`). Test und Staging dürfen
+einem Branch folgen (Image `:<branch-slug>`, Chart `0.0.0-<branch-slug>`, siehe [Autodeployment](#autodeployment)).
+`latest` gibt es nicht. `helm install topic-tree <chart>` läuft ohne eigene Werte; Ingress, NetworkPolicy, Monitoring,
+PodDisruptionBudget und Autoscaling sind aus, bis die Umgebung sie einschaltet:
 
 ```shell
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version 2.2.0 \
-  --namespace topic-tree --create-namespace \
+  --version X.Y.Z \
+  --namespace b-api-staging \
   -f values-staging.yaml
 ```
+
+`X.Y.Z` ist das erste Release mit diesem Chart-Aufbau; das veröffentlichte Chart `2.2.0` hat noch die alten Werte.
+Der Dienst läuft im Namespace der b-api (Annahme des Leitfadens, bis T6 entscheidet); in einem eigenen Namespace
+`config.bApiBaseUrl` auf die Adresse der b-api setzen und statt `networkPolicy.clients` den `extraIngress`-Block
+nutzen.
 
 Ein Beispiel für `values-staging.yaml`:
 
 ```yaml
-image:
-  repository: registry.example.org/projects/wlo/topic-tree   # Spiegel der Plattform oder das GHCR-Image
-  tag: "2.2.0"
+global:
+  cluster:
+    networkPolicy:
+      enabled: true            # eingehend: b-api auf den API-Port, Prometheus auf den Management-Port
+    pdb:
+      enabled: true            # zwei Pods bleiben bei einem Drain erhalten
+  metrics:
+    servicemonitor:
+      enabled: true
+    rules:
+      enabled: true
 config:
-  serviceMode: bapi
-  bApiBaseUrl: https://b-api.staging.openeduhub.net
-  bApiRoute: topic-tree-generator
-  uiEnabled: false
+  bApiBaseUrl: http://bildungs-api:8080   # b-api im selben Namespace; sonst ihre Adresse
+  metrics:
+    extraLabels: { release: kube-prometheus-stack }   # Label, nach dem der Prometheus Operator auswählt
 networkPolicy:
-  enabled: true
-  publicFrom:
-    - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: b-api } }
-  internalFrom:
-    - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
-  egress:
-    - ports: [{ port: 443, protocol: TCP }]   # b-api (und Hosts aus refAllowedHosts); möglichst mit ipBlock/namespaceSelector eingrenzen
-serviceMonitor:
-  enabled: true
-  labels: { release: kube-prometheus-stack }   # Label, nach dem der Prometheus Operator auswählt
-prometheusRule:
-  enabled: true
-  labels: { release: kube-prometheus-stack }
+  clients: [bildungs-api]     # Vorgabe; wirkt nur im selben Namespace
+  # b-api in einem anderen Namespace:
+  # extraIngress:
+  #   - from:
+  #       - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: b-api}}
+  #         podSelector: {matchLabels: {app.kubernetes.io/name: bildungs-api}}
+  #     ports: [{protocol: TCP, port: api}]
 ```
 
-Die Namespaces und Labels oben sind Platzhalter, bis T6 sie benennt. Jeder Wert ist in
+Für das GHCR-Image: `global.image.registry=ghcr.io`, `global.image.repository=janschachtschabel`,
+`image.name=topic-tree-generator-11-2026`. Die NetworkPolicy kommt aus dem Helper der Common Lib und regelt nur den
+Eingang (Namespaces der Lib: `ingress-nginx`, `cattle-monitoring-system`); Ausgangsregeln gibt es nicht, bis T6 sie
+verlangt. Ingress ist aus und hinter der b-api nicht nötig; zum Testen `kubectl port-forward svc/topic-tree 8000:8000`.
+Namespaces und Labels oben sind Annahmen des Leitfadens, bis T6 sie bestätigt. Jeder Wert ist in
 [`values.yaml`](../../deploy/helm/topic-tree/values.yaml) mit `## @param` erklärt. Für Tests ohne Cluster gibt es
 zwei Compose-Dateien (README, Abschnitt *Installation & Docker*).
 
@@ -86,22 +102,36 @@ zwei Compose-Dateien (README, Abschnitt *Installation & Docker*).
   antwortet jeder Aufruf `503 LLM_NOT_CONFIGURED`, und `:9000/ready` meldet `not_ready`.
 - **Test-Oberfläche:** `config.uiEnabled: false` (Standard im Chart); `/ui/*` antwortet dann `404`.
 - **Secrets:** hinter der b-api keine. Nur im Betrieb ohne b-api (`standalone`) gehören `OPENAI_API_KEY` und
-  `SERVICE_API_KEYS` in ein Secret, das `secrets.existingSecret` nennt.
+  `SERVICE_API_KEYS` in ein Secret, das `config.existingSecret` nennt.
 - **Verweise (`items_ref`, `fulltext.ref`):** aus, solange `config.refAllowedHosts` leer ist. Erlaubte Hosts werden
   nur über HTTPS auf Port 443 geladen, mit `refMaxBytes` (10 MiB) und `refTimeoutSeconds` (20 s) je Verweis.
 - **Kostengrenzen:** `maxTreeDepth` (3) und `maxNodesPerLevel` (20) können Aufrufer nicht überschreiten.
-- **Fristen:** `requestTimeoutSeconds: 280`; Gunicorn beendet einen Worker nach 310 s, `terminationGracePeriodSeconds`
+- **Fristen:** `requestTimeoutSeconds: 280`; Gunicorn beendet einen Worker nach 310 s, `terminationGracePeriod`
   ist 300. Der Proxy davor braucht ein Timeout von mindestens 310 s.
 - **Sicherheit des Pods:** Pod Security `restricted`, kein Root, nur `/tmp` beschreibbar, kein Service-Account-Token.
-- **Verfügbarkeit:** zwei Pods (`replicaCount: 2`) und ein PodDisruptionBudget mit `maxUnavailable: 1`, damit ein
-  Drain nicht beide Pods mitten in einer Anfrage beendet.
+- **Verfügbarkeit:** zwei Pods (`replicaCount: 2`); in Staging und Produktion `global.cluster.pdb.enabled: true`
+  (PodDisruptionBudget mit `maxUnavailable: 1`), damit ein Drain nicht beide Pods mitten in einer Anfrage beendet.
+- **Statuscodes und Caching:** Erfolg ist immer `200` mit Ergebnis im Body; der Dienst nutzt weder 201/202 noch 204
+  (der Proxy der b-api macht aus jedem 2xx ein 200). Es gibt keine personenbezogenen GET-Antworten; `/v2/topic-tree`
+  ist POST, den der Proxy nie cacht. Mit `forwardDelegation` cacht der Proxy ohnehin nicht.
+
+## Autodeployment
+
+Test und Staging aktualisieren sich ohne `helm upgrade` (Leitfaden Kap. 4): Push auf einen Branch → die GitLab-CI baut
+`…/topic-tree:<branch-slug>` und das Chart `0.0.0-<branch-slug>` → der Job `deploy-k8s-staging` (Komponente
+`delete-pod`, Pod-Muster `^topic-tree-[0-9a-f]+-[0-9a-z]+$`) löscht die Pods → Kubernetes zieht wegen
+`global.image.pullPolicy: Always` das neue Image. Voraussetzung: das Release folgt dem Branch-Tag
+(`image.tag: <branch-slug>`). Agent und Namespace sind die der b-api (`…/k8s-agents:edu-sharing`, `b-api-staging`),
+bis T6 sie für den Dienst benennt; bis dahin startet der Job nach einem Push auf `v2` nur von Hand. Erstinstallation,
+Chart-Änderungen und Produktion laufen weiter über `helm upgrade` mit fester Version.
 
 ## Einrichtung in der b-api
 
 Durch den b-api-Admin (Werte aus dem Steckbrief, Abschnitt 2):
 
 1. **Proxy-Eintrag `topic-tree`** auf den Service `:8000`: `forwardDelegation: true`, `delegationScopes: ["llm"]`,
-   kein `forwardApiKey`, `responseTimeout` ≥ `310000` ms, `delegationLifetimeSeconds` ≥ 310,
+   `responseTimeout` ≥ `310000` ms (Leerlaufzeit: bis zur Antwort fließen keine Daten), `delegationLifetimeSeconds` ≥ 310
+   (das Token lebt höchstens so lange plus 1 min),
    `openApiPath: /openapi.json`, `pathToIgnore`: `/`, `/_ping`, `/health`, `/ui/**`, `/docs`, `/redoc`.
    Header-Freigaben: Antwort `Retry-After`, `WWW-Authenticate`; Anfrage `b3`, `X-B3-*`, `x-client-trace-id`.
 2. **LLM-Route `topic-tree-generator`** nach [`route-topic-tree-generator.json`](../../deploy/b-api/route-topic-tree-generator.json):
@@ -157,14 +187,17 @@ Sekunde. Für Last- und Kostenmessungen über Staging: `scripts/loadtest.py` und
 
 ## Runbook
 
-Jeder Alarm verlinkt hierher (`runbook_url`, Basis per `prometheusRule.runbookUrl`).
+Jeder Alarm verlinkt hierher (`runbook_url`, Basis per `config.metrics.runbookUrl`). Die Regeln stehen unter
+`config.metrics.rules.<regel>` (`enabled`, `for`, `labels` und Schwellwert) und zählen nur Reihen aus dem eigenen
+Namespace und Service.
 
 ### `TopicTreeDown`
 
 Prometheus erreicht seit 5 Minuten keinen Pod (`up == 0` oder kein Ziel). Prüfen: `kubectl get pods`, Events und
 `kubectl logs --previous` (Absturz beim Start, z. B. ungültige Umgebungsvariable), ob der `ServiceMonitor` die
-Labels hat, nach denen Prometheus auswählt (`serviceMonitor.labels`), und ob die NetworkPolicy das Monitoring auf
-Port `internal` zulässt (`networkPolicy.internalFrom`).
+Labels hat, nach denen Prometheus auswählt (`config.metrics.extraLabels`), und ob die NetworkPolicy das Monitoring auf
+Port `management` zulässt (Namespace `cattle-monitoring-system` der Common Lib, sonst
+`global.cluster.networkPolicy.prometheus.namespaceSelector`).
 
 ### `TopicTreeServerErrors`
 
@@ -204,11 +237,15 @@ des Modells (`outcome=ok`, aber Warnungen): Modell der Route prüfen. Schwere `i
 | `422 REF_NOT_ALLOWED` | Host fehlt in `refAllowedHosts` oder Verweis nicht `https://` auf Port 443 |
 | `504` am Proxy nach 60 s oder 120 s | `responseTimeout` des Proxy-Eintrags oder Ingress-Timeout unter 310 s |
 | Warnung `DEADLINE_EXCEEDED` | Frist von 280 s erreicht; der Baum ist unvollständig (siehe `TopicTreeSlowRequests`) |
-| Gleicher Baum bei wortgleicher Anfrage | Cache der b-api (der Dienst sendet kein `temperature`); gewollt, keine Kosten |
+| Kosten auch bei wortgleicher Anfrage | Gewollt: Der LLM-Cache der b-api greift nur bei `temperature: 0`; der Dienst sendet kein `temperature` (GPT-5/6 nehmen nur den Standardwert), jede Anfrage erzeugt einen neuen Baum |
 
 ## Updates, Rollback und Releases
 
-- **Update:** `helm upgrade` mit neuer `--version` und `image.tag`. Der Dienst ist zustandslos; ein Rolling Update
+- **Umstieg vom Chart 2.2.0 und älter:** Der Selektor des Deployments hat sich geändert (Labels der Common Lib) und
+  ist in Kubernetes unveränderlich. Einmalig vor dem ersten `helm upgrade`:
+  `kubectl -n <namespace> delete deployment topic-tree --cascade=orphan`, danach `helm upgrade` mit den neuen Werten
+  (kurzer Ausfall, bis die neuen Pods bereit sind); die alten Pods danach löschen.
+- **Update:** `helm upgrade` mit neuer `--version` (`image.tag` leer: folgt der Chart-Version). Der Dienst ist zustandslos; ein Rolling Update
   braucht keine Migration. Laufende Anfragen dürfen bis zu 290 s fertig laufen.
 - **Rollback:** `helm rollback topic-tree <Revision>` (Revisionen: `helm history topic-tree`). Es gibt keine Daten,
   die zurückgerollt werden müssten.
@@ -221,7 +258,7 @@ des Modells (`outcome=ok`, aber Warnungen): Modell der Route prüfen. Schwere `i
   2. Pull Request mit grüner CI nach `main` mergen.
   3. Tag `vX.Y.Z` auf den Merge-Commit in `main` setzen und pushen. Die CI prüft Tag = Version und dass der Tag auf
      `main` liegt, und veröffentlicht Image `X.Y.Z`/`X.Y` und Chart `X.Y.Z`. Eine Version wird nie zweimal
-     veröffentlicht; `latest` kommt nur von `main`.
+     veröffentlicht. Ein Push auf `main` veröffentlicht nur das Image `:main`, nie `latest`.
   4. Löst der Tag keinen Lauf aus, den Workflow `ci` per *Run workflow* auf dem Tag starten (veröffentlicht nur, was
      fehlt).
 - **Abhängigkeiten:** Der CI-Job `audit` meldet bekannte Lücken (`pip-audit`); Dependabot-PRs sind pausiert, die
@@ -230,11 +267,12 @@ des Modells (`outcome=ok`, aber Warnungen): Modell der Route prüfen. Schwere `i
 ## Übergabe-Checkliste an T6
 
 - [ ] Build-Quelle festgelegt (GitLab `scm.edu-sharing.com` oder GitHub) und Stand mit `main` abgeglichen
-- [ ] Image in die Plattform-Registry gespiegelt oder GHCR freigegeben; `image.repository` gesetzt
+- [ ] Image in der Plattform-Registry (GitLab-CI) oder GHCR; `global.image.*` und `image.name` passen dazu
 - [ ] Release-Tag der zu installierenden Version vorhanden (Image und Chart auf der Registry)
 - [ ] Proxy-Eintrag `topic-tree` und Route `topic-tree-generator` in der b-api (Staging, dann Produktion)
-- [ ] Namespaces für `networkPolicy.publicFrom`/`internalFrom` und Egress-Ziele benannt, `networkPolicy.enabled: true`
-- [ ] `serviceMonitor` und `prometheusRule` mit den passenden Labels an; Alarme landen im richtigen Kanal
+- [ ] Namespace der b-api bestätigt (`networkPolicy.clients` oder `extraIngress`), `global.cluster.networkPolicy.enabled: true`
+- [ ] `global.metrics.servicemonitor.enabled` und `global.metrics.rules.enabled` an, `config.metrics.extraLabels` passend; Alarme landen im richtigen Kanal
+- [ ] Agent, Namespace und Auslöser für `delete-pod` (Job `deploy-k8s-staging`) bestätigt
 - [ ] Prüfung nach der Installation bestanden (Abschnitt oben), ein echter Aufruf über die b-api erfolgreich
 - [ ] Kosten je Use Case aus den b-api-Buchungen des Staging-Laufs im Steckbrief eingetragen
 - [ ] Vertretung des technischen Owners im Steckbrief benannt

@@ -1,101 +1,67 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "topic-tree.fullname" . }}
-  labels: {{- include "topic-tree.labels" . | nindent 4 }}
+  name: {{ include "edusharing_common_lib.names.name" . }}
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
   selector:
-    matchLabels: {{- include "topic-tree.selectorLabels" . | nindent 6 }}
+    matchLabels: {{ include "edusharing_common_lib.labels.app" . | nindent 6 }}
   template:
     metadata:
-      labels: {{- include "topic-tree.selectorLabels" . | nindent 8 }}
-      {{- with .Values.podAnnotations }}
-      annotations: {{- toYaml . | nindent 8 }}
-      {{- end }}
+      labels: {{ include "edusharing_common_lib.labels.app" . | nindent 8 }}
+      annotations:
+        checksum/configmap-env: {{ include (print .Template.BasePath "/configmap-env.yaml") . | sha256sum | trunc 63 }}
+        sidecar.istio.io/inject: {{ .Values.global.cluster.istio.enabled | quote }}
+        {{- with merge (deepCopy .Values.podAnnotations) .Values.global.annotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
-      {{- with .Values.imagePullSecrets }}
-      imagePullSecrets: {{- toYaml . | nindent 8 }}
-      {{- end }}
-      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       # The service never talks to the Kubernetes API, so the pod gets no service account token.
       automountServiceAccountToken: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        seccompProfile:
-          type: RuntimeDefault
       containers:
-        - name: topic-tree
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          ports:
-            - name: http
-              containerPort: {{ .Values.ports.http }}
-            - name: internal
-              containerPort: {{ .Values.ports.internal }}
-          env:
-            - { name: SERVICE_ID, value: "topic-tree" }
-            - { name: SERVICE_MODE, value: {{ .Values.config.serviceMode | quote }} }
-            - { name: B_API_BASE_URL, value: {{ .Values.config.bApiBaseUrl | quote }} }
-            - { name: B_API_ROUTE, value: {{ .Values.config.bApiRoute | quote }} }
-            - { name: B_API_MODEL, value: {{ .Values.config.bApiModel | quote }} }
-            - { name: B_API_MODEL_PROVIDER, value: {{ .Values.config.bApiModelProvider | quote }} }
-            - { name: B_API_DELEGATION_HEADER, value: {{ .Values.config.bApiDelegationHeader | quote }} }
-            - { name: LLM_PARAM_FAMILY, value: {{ .Values.config.llmParamFamily | quote }} }
-            - { name: LLM_REASONING_EFFORT, value: {{ .Values.config.llmReasoningEffort | quote }} }
-            - { name: LLM_OUTPUT_MODE, value: {{ .Values.config.llmOutputMode | quote }} }
-            - { name: LLM_SEND_PROMPT_CACHE_KEY, value: {{ .Values.config.llmSendPromptCacheKey | quote }} }
-            - { name: LLM_TIMEOUT_SECONDS, value: {{ .Values.config.llmTimeoutSeconds | quote }} }
-            - { name: LLM_MAX_RETRIES, value: {{ .Values.config.llmMaxRetries | quote }} }
-            - { name: LLM_MAX_CONCURRENCY, value: {{ .Values.config.llmMaxConcurrency | quote }} }
-            - { name: MAX_TREE_DEPTH, value: {{ .Values.config.maxTreeDepth | quote }} }
-            - { name: MAX_NODES_PER_LEVEL, value: {{ .Values.config.maxNodesPerLevel | quote }} }
-            - { name: LEGACY_MAX_RETRIES, value: {{ .Values.config.legacyMaxRetries | quote }} }
-            - { name: REQUEST_TIMEOUT_SECONDS, value: {{ .Values.config.requestTimeoutSeconds | quote }} }
-            - { name: WEB_CONCURRENCY, value: {{ .Values.config.webConcurrency | quote }} }
-            - { name: REF_ALLOWED_HOSTS, value: {{ .Values.config.refAllowedHosts | quote }} }
-            - { name: REF_MAX_BYTES, value: {{ .Values.config.refMaxBytes | int64 | quote }} }
-            - { name: REF_TIMEOUT_SECONDS, value: {{ .Values.config.refTimeoutSeconds | quote }} }
-            - { name: ITEMS_INLINE_MAX, value: {{ .Values.config.itemsInlineMax | quote }} }
-            - { name: MAX_REQUEST_BYTES, value: {{ .Values.config.maxRequestBytes | int64 | quote }} }
-            - { name: LOG_LEVEL, value: {{ .Values.config.logLevel | quote }} }
-            - { name: LOG_FORMAT, value: "json" }
-            - { name: UI_ENABLED, value: {{ .Values.config.uiEnabled | quote }} }
-            - { name: PUBLIC_PORT, value: {{ .Values.ports.http | quote }} }
-            - { name: INTERNAL_PORT, value: {{ .Values.ports.internal | quote }} }
-            - { name: PROMETHEUS_MULTIPROC_DIR, value: "/tmp/prometheus" }
-            {{- range $name, $value := .Values.config.extraEnv }}
-            - { name: {{ $name }}, value: {{ $value | quote }} }
-            {{- end }}
-          {{- if .Values.secrets.existingSecret }}
-          envFrom:
-            - secretRef:
-                name: {{ .Values.secrets.existingSecret }}
-          {{- end }}
-          livenessProbe: {{- toYaml .Values.probes.liveness | nindent 12 }}
-          readinessProbe: {{- toYaml .Values.probes.readiness | nindent 12 }}
-          resources: {{- toYaml .Values.resources | nindent 12 }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          volumeMounts:
-            - name: tmp
-              mountPath: /tmp
-      volumes:
+      - name: {{ include "edusharing_common_lib.names.name" . }}
+        image: {{ include "edusharing_common_lib.images.image" . }}{{ .Values.image.name }}:{{ .Values.image.tag | default .Chart.AppVersion }}
+        imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+        envFrom:
+        - configMapRef:
+            name: {{ include "edusharing_common_lib.names.name" . }}-env
+        {{- with .Values.config.existingSecret }}
+        - secretRef:
+            name: {{ . }}
+        {{- end }}
+        ports:
+        - name: api
+          containerPort: {{ .Values.service.port.api.internal }}
+        - name: management
+          containerPort: {{ .Values.service.port.management }}
+        livenessProbe:
+          httpGet: {path: /health, port: management}
+          {{- toYaml .Values.livenessProbe | nindent 10 }}
+        readinessProbe:
+          httpGet: {path: /health, port: api}
+          {{- toYaml .Values.readinessProbe | nindent 10 }}
+        resources: {{ toYaml .Values.resources | nindent 10 }}
+        securityContext: {{ toYaml .Values.securityContext | nindent 10 }}
+        volumeMounts:
         - name: tmp
-          emptyDir: {}
-      {{- with .Values.nodeSelector }}
-      nodeSelector: {{- toYaml . | nindent 8 }}
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      {{- with .Values.global.image.pullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with merge (deepCopy .Values.podSecurityContext) .Values.global.security }}
+      securityContext: {{ toYaml . | nindent 8 }}
       {{- end }}
       {{- with .Values.tolerations }}
-      tolerations: {{- toYaml . | nindent 8 }}
+      tolerations: {{ toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
-      affinity: {{- toYaml . | nindent 8 }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriod }}
+      {{- with .Values.nodeAffinity }}
+      affinity:
+        nodeAffinity: {{ toYaml . | nindent 10 }}
       {{- end }}

@@ -79,3 +79,11 @@ def test_tags_point_from_the_legacy_endpoints_to_v2() -> None:
     assert "Examples" in tags["Themenbaum v2"]
     assert "/v2/topic-tree" in tags["Themenbaum-Generator"]
     assert "describe" in tags["Sammlungsbeschreibungen generieren"]
+
+
+def test_no_operation_documents_201_202_or_204() -> None:
+    # Leitfaden 03.12.2026, Kap. 1: the b-api proxy turns every 2xx into 200, so meaning belongs in the body.
+    spec = client.get("/openapi.json").json()
+    for path, ops in spec["paths"].items():
+        for method, op in ops.items():
+            assert not {"201", "202", "204"} & set(op.get("responses", {})), (method, path)
