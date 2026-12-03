@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "topic-tree (Themenbaum-Dienst) – Architektur 2.2.0",
-    "output": ".archify/architecture-topic-tree-20261201-110500/topic-tree-architektur.html",
+    "title": "topic-tree (Themenbaum-Dienst) – Architektur 3.0.0",
+    "output": ".archify/architecture-topic-tree-20261203-153800/topic-tree-architektur.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/topic-tree-generator-11-2026",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "a8d5fdfe236046f2aedac035e70c81f3f1e8ef8f"
+      "revision": "d1d164eb196f7b72ac1f06daf13484b215c83f61"
     }
   },
   "layout": { "mode": "auto" },
@@ -35,7 +35,7 @@
       "sources": [{ "path": "app/pipeline/inputs/refs.py", "line": 1, "end_line": 2 }] },
     { "id": "internal", "type": "backend", "label": "Interner Port :9000", "sublabel": "/health, /ready, /metrics",
       "sources": [{ "path": "app/internal_server.py", "line": 1, "end_line": 89 }] },
-    { "id": "prom", "type": "external", "label": "Prometheus", "sublabel": "ServiceMonitor, 5 Alarme",
+    { "id": "prom", "type": "external", "label": "Prometheus", "sublabel": "ServiceMonitor (optional), 5 Alarme",
       "sources": [{ "path": "deploy/helm/topic-tree/templates/servicemonitor.yaml", "line": 1, "end_line": 18 }] }
   ],
   "boundaries": [
