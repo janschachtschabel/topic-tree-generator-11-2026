@@ -1,5 +1,6 @@
 # Unit tests for the chart's alert rules (promtool test rules), run by CI against
-# `helm template t deploy/helm/topic-tree --api-versions monitoring.coreos.com/v1 --set global.metrics.rules.enabled=true`
+# `helm template t deploy/helm/topic-tree --api-versions monitoring.coreos.com/v1 --set global.metrics.rules.enabled=true
+# --set global.metrics.servicemonitor.enabled=true`
 # with default values (namespace "default", service "topic-tree").
 rule_files:
   - alerts.yaml

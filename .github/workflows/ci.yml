@@ -62,7 +62,8 @@ jobs:
             | docker run --rm -i ghcr.io/yannh/kubeconform:v0.6.7 -strict -summary -ignore-missing-schemas -
           mkdir -p /tmp/alerts
           helm template t deploy/helm/topic-tree --api-versions monitoring.coreos.com/v1 \
-            --set global.metrics.rules.enabled=true -s templates/prometheusrule.yaml \
+            --set global.metrics.rules.enabled=true --set global.metrics.servicemonitor.enabled=true \
+            -s templates/prometheusrule.yaml \
             | uv run python -c 'import sys, yaml; d = yaml.safe_load(sys.stdin); print(yaml.safe_dump(d["spec"]))' \
             > /tmp/alerts/alerts.yaml
           cp tests/alerts/topic-tree.test.yml /tmp/alerts/
