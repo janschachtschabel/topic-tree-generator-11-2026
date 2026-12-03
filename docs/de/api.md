@@ -261,7 +261,7 @@ Beispiel: `docs/examples/responses/topic_with_items.json`; alle Felder: [`datenf
 
 `{"error": {"code", "message", "trace_id", "details"?}}`. 422 ungültige oder unvollständige Anfrage
 (`MISSING_INPUT`, `INVALID_INPUT`, `INVALID_OPTION`, `SHAPE_LIMIT_EXCEEDED`, `DUPLICATE_ID`, `ID_CONFLICT`, `UNKNOWN_ITEM`,
-`ITEMS_TOO_LARGE`, `REF_NOT_ALLOWED`, `REF_INVALID`, `REF_TOO_LARGE` – ein Verweis oder alle Volltexte einer Anfrage
+`ITEMS_TOO_LARGE`, `INPUT_TOO_LARGE` (`current_tree` oder `folders` mit mehr als `MAX_INPUT_NODES` Knoten), `REF_NOT_ALLOWED`, `REF_INVALID`, `REF_TOO_LARGE` – ein Verweis oder alle Volltexte einer Anfrage
 zusammen (über 10 Mio. Zeichen) zu groß –, `REF_FAILED` – auch wenn Verweise nicht innerhalb von `REQUEST_TIMEOUT_SECONDS` geladen sind …),
 404 `NOT_FOUND` und 405 `METHOD_NOT_ALLOWED` für unbekannte Pfade oder Methoden unter `/v2/`,
 413 `REQUEST_TOO_LARGE` (Anfrage größer als `MAX_REQUEST_BYTES`, Standard 32 MiB),

@@ -260,7 +260,7 @@ Example: `docs/examples/responses/topic_with_items.json`; all fields: [`data-for
 
 `{"error": {"code", "message", "trace_id", "details"?}}`. 422 invalid or incomplete request
 (`MISSING_INPUT`, `INVALID_INPUT`, `INVALID_OPTION`, `SHAPE_LIMIT_EXCEEDED`, `DUPLICATE_ID`, `ID_CONFLICT`, `UNKNOWN_ITEM`,
-`ITEMS_TOO_LARGE`, `REF_NOT_ALLOWED`, `REF_INVALID`, `REF_TOO_LARGE` (one reference, or all full texts of a request
+`ITEMS_TOO_LARGE`, `INPUT_TOO_LARGE` (`current_tree` or `folders` has more than `MAX_INPUT_NODES` nodes), `REF_NOT_ALLOWED`, `REF_INVALID`, `REF_TOO_LARGE` (one reference, or all full texts of a request
 together (over 10 million characters), too large), `REF_FAILED` (also when references are not loaded within
 `REQUEST_TIMEOUT_SECONDS`) …),
 404 `NOT_FOUND` and 405 `METHOD_NOT_ALLOWED` for unknown paths or methods under `/v2/`,

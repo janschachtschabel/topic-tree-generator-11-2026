@@ -27,6 +27,7 @@ data:
   REF_MAX_BYTES: {{ .Values.config.refMaxBytes | int64 | quote }}
   REF_TIMEOUT_SECONDS: {{ .Values.config.refTimeoutSeconds | quote }}
   ITEMS_INLINE_MAX: {{ .Values.config.itemsInlineMax | quote }}
+  MAX_INPUT_NODES: {{ .Values.config.maxInputNodes | int64 | quote }}
   MAX_REQUEST_BYTES: {{ .Values.config.maxRequestBytes | int64 | quote }}
   LOG_LEVEL: {{ .Values.config.logLevel | quote }}
   LOG_FORMAT: "json"

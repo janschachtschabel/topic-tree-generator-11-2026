@@ -17,11 +17,15 @@ def slugify(title: str) -> str:
     return slug or "knoten"
 
 
-def make_key(title: str, taken: set[str]) -> str:
+def make_key(title: str, taken: set[str], next_suffix: dict[str, int] | None = None) -> str:
+    """`next_suffix` (base -> next number to try) keeps repeated calls linear when many titles share one slug."""
     base = f"k-{slugify(title)}"
-    key, n = base, 2
+    n = next_suffix.get(base, 2) if next_suffix is not None else 2
+    key = base if n == 2 else f"{base}-{n}"
     while key in taken:
         key, n = f"{base}-{n}", n + 1
+    if next_suffix is not None:
+        next_suffix[base] = n
     taken.add(key)
     return key
 
@@ -38,7 +42,8 @@ def assign_missing_keys(roots: list[Node], reserved: set[str] | None = None) -> 
         else:
             pending.append(node)
     blocked = taken | (reserved or set())
+    next_suffix: dict[str, int] = {}
     for node in pending:
-        node.key = make_key(node.title, blocked)
+        node.key = make_key(node.title, blocked, next_suffix)
         if reserved is not None:
             reserved.add(node.key)

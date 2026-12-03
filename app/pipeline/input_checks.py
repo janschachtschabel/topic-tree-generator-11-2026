@@ -93,6 +93,28 @@ def _check_create_inputs(req: TopicTreeRequestV2) -> None:
             raise _missing("use_case 'document' braucht ein Strukturdokument (use: structure) mit Volltext.")
 
 
+def _count_nodes(roots: list[TreeNodeIn] | list[FolderNode], limit: int) -> int:
+    """Count nodes iteratively (no recursion on deep input) and stop as soon as the limit is passed."""
+    stack, count = list(roots), 0
+    while stack and count <= limit:
+        count += 1
+        stack.extend(stack.pop().subcollections)
+    return count
+
+
+def _check_input_tree_sizes(req: TopicTreeRequestV2, settings: Settings) -> None:
+    limit = settings.max_input_nodes
+    trees = {"current_tree": req.current_tree.collection if req.current_tree else [], "folders": req.folders or []}
+    for field, roots in trees.items():
+        if _count_nodes(roots, limit) > limit:
+            raise ApiError(
+                422,
+                "INPUT_TOO_LARGE",
+                f"'{field}' enthält mehr als {limit} Knoten.",
+                details={"field": field, "max_nodes": limit},
+            )
+
+
 def _sent_width(bounds: MainRange) -> int:
     """The largest width the caller asked for: `max` if sent, else `min` (a missing max is filled later)."""
     return bounds.max if "max" in bounds.model_fields_set else bounds.min
@@ -126,6 +148,7 @@ def check_request(req: TopicTreeRequestV2, settings: Settings, *, loaded: bool =
     """`loaded=True` re-checks a request after items_ref was resolved (no inline limit then)."""
     if req.mode == Mode.refine and req.current_tree is None:
         raise _missing("mode 'refine' braucht 'current_tree'.")
+    _check_input_tree_sizes(req, settings)
     if req.mode == Mode.refine:
         _check_refine_ids(req)
     if req.options.assign_only and req.mode != Mode.refine:

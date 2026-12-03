@@ -30,6 +30,31 @@ def test_assign_missing_keys_keeps_existing_and_fixes_duplicates() -> None:
     assert [n.key for n in roots] == ["k-a", "k-a-2", "k-b"]
 
 
+def test_assign_missing_keys_stays_linear_for_many_equal_titles() -> None:
+    # Regression (security audit 2026-12-03): linear probing per node made this quadratic (16,000 nodes: ~16 s).
+    import time
+
+    roots = [Node(key=None, title="a") for _ in range(20_000)]
+    start = time.perf_counter()
+    assign_missing_keys(roots)
+    elapsed = time.perf_counter() - start
+    assert [n.key for n in roots[:3]] == ["k-a", "k-a-2", "k-a-3"]
+    assert roots[-1].key == "k-a-20000"
+    assert len({n.key for n in roots}) == 20_000
+    assert elapsed < 2.0
+
+
+def test_assign_missing_keys_skips_taken_suffixes_with_the_counter() -> None:
+    roots = [
+        Node(key="k-a-2", title="X"),
+        Node(key=None, title="a"),
+        Node(key=None, title="a"),
+        Node(key=None, title="a"),
+    ]
+    assign_missing_keys(roots, reserved={"k-a-4"})
+    assert [n.key for n in roots] == ["k-a-2", "k-a", "k-a-3", "k-a-5"]
+
+
 def test_walk_index_find_parent_and_path() -> None:
     roots = sample()
     assert [(n.key, depth) for n, _, depth in walk(roots)] == [
