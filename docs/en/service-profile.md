@@ -13,12 +13,12 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 | **Service** | `topic-tree` (Themenbaum-Dienst) |
 | **Functionality / short description** | Generates topic trees (collection structures) for educational content: from a topic, a structure document such as a curriculum, from folders and files or from unstructured contents. Drafts can be developed further with feedback; contents are assigned to the nodes. |
 | **Capabilities / use cases** | • `topic`: tree from a topic<br>• `document`: tree from a structure document (e.g. curriculum)<br>• `folders`: tree from folders and files<br>• `contents`: tree from unstructured contents<br>• `refine`: revise a tree (text feedback or targeted changes `add`/`remove`/`move`/`edit`/`split` …)<br>• `describe`: new node descriptions with the tree as context<br>• `assign_only`: sort contents into an existing tree (also repository collections, `nodeId` kept)<br>• Content assignment with confidence<br>• Vocabulary classification (SkoHub URIs)<br>• Combinations (e.g. topic + document + contents) |
-| **Stable version** | `present` (`2.2.0`, tag `v2.2.0`, image + OCI chart on GHCR) |
+| **Stable version** | `present` (`2.2.0`, tag `v2.2.0`, image + OCI chart on GHCR) · next release with the guide adaptation (chart not backward compatible): `3.0.0` recommended, `being clarified` |
 | **Technical owner** | Jan Schachtschabel · deputy `being clarified` |
 | **Jira** | `present` (WLO-87) |
 | **Autodeployment** | `being clarified` (`delete-pod` included, job `deploy-k8s-staging` manual until T6 confirms agent and namespace) |
-| **Deployment status** | `external` (Docker test instance) · `staging` (`0.4.0`, upgrade to `2.2.0` prepared) · `prod` (pending) |
-| **Repository** | `present` ([GitLab][repo], branch `v2`; sync to `2.2.0` `being clarified`) |
+| **Deployment status** | `external` (Docker test instance) · `staging` (`0.4.0`, upgrade prepared) · `prod` (pending) |
+| **Repository** | `present` ([GitLab][repo], branch `v2`; sync to the current state `being clarified`) |
 | **OpenAPI spec** | `present` (`GET /openapi.json`, `/docs`, `/redoc`; [API reference][api]) |
 | **Pipeline and Git tags** | `present` ([`.gitlab-ci.yml`][gitlabci]; lint, tests, Helm lint; per branch image `:<branch-slug>` + chart `0.0.0-<slug>`, per tag `vX.Y.Z` image + chart `X.Y.Z`; no `latest`) |
 | **Endpoints** | `present` (public: `POST /v2/topic-tree`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; infrastructure: `/_ping`, `/health`, `/ready`, `/metrics`) |
@@ -37,23 +37,25 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 |---|---|
 | **Overview** | FastAPI application (Python 3.13, Gunicorn + Uvicorn, LLM via b-api) |
 | **Horizontal scalability** | `verified` (yes, stateless; HPA 2–6 pods) |
-| **Integrated into b-api** | `being clarified` (proxy `topic-tree`, route template [`route-topic-tree-generator.json`][route]; set up by the b-api admin) |
+| **Integrated into b-api** | `being clarified` (proxy `topic-tree`, route template [`route-topic-tree-generator.json`][route]; set up by the b-api admin; key rights: `topic-tree` + LLM) |
 | **Writes suggestions** | `verified` (no) |
 | **Uses routing** | `verified` (yes, route `topic-tree-generator`) |
 | **Uses API keys** | `verified` (no, delegation token only; keys only in standalone mode) |
 | **Repository via b-api** | `verified` (no, no repository access; `nodeId` only passed through) |
 | **Required services** | `verified` (b-api LLM router `…/llm/router/chat/completions` only; no person needed, guests work) |
 | **Delegation scopes** | `verified` (`llm`) |
+| **Compatibility matrix** | `verified` (needs no services; route `topic-tree-generator`; no repository relation; usable on its own) |
 
 ## Deployment and infrastructure
 
 | Field | Status |
 |---|---|
 | **HELM** | `present` ([`deploy/helm/topic-tree`][helm], [`values.yaml`][values]; Common Lib 1.x.x, values laid out like the b-api chart, `pullPolicy: Always`, installs without values) |
-| **Docker files** | `present` ([`Dockerfile`][dockerfile], [`docker-compose.yml`][compose]; 70 MB compressed) |
+| **Docker files** | `present` ([`Dockerfile`][dockerfile], [`docker-compose.yml`][compose]; 70 MB compressed, 0 MB models) |
 | **Switchable components** | `verified` (test UI, Ingress, NetworkPolicy, ServiceMonitor, PrometheusRule, HPA, PDB; all off by default) |
 | **Database** | `verified` (no) |
 | **Large data** | `verified` (no; vocabulary snapshot < 200 KB) |
+| **Updates and CronJobs** | `verified` (none; the vocabulary snapshot is renewed with each release) |
 
 ## Security and configuration
 
@@ -95,9 +97,10 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 ## Open before handover to T6
 
 - b-api: set up proxy `topic-tree` + route `topic-tree-generator`
-- Staging: upgrade to `2.2.0`, cost measurement
-- T6: namespaces for the NetworkPolicy, agent and namespace for `delete-pod`, registry path (`projects/wlo` or `community`), name a deputy
-- Sync GitLab branch `v2` to `2.2.0`
+- Decide the next release version (`3.0.0` recommended), then tag it
+- Staging: upgrade to the new release (delete the Deployment once with `--cascade=orphan`), cost measurement
+- T6: namespaces for the NetworkPolicy, agent and namespace for `delete-pod`, registry path (`projects/wlo` or `community`), name a deputy, decide who triggers updates
+- Sync GitLab branch `v2` to the current state
 
 [repo]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/tree/v2
 [ops]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/blob/v2/docs/en/operations.md
