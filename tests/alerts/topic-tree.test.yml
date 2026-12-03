@@ -1,5 +1,6 @@
 # Unit tests for the chart's alert rules (promtool test rules), run by CI against
-# `helm template t deploy/helm/topic-tree --set prometheusRule.enabled=true` with default values.
+# `helm template t deploy/helm/topic-tree --api-versions monitoring.coreos.com/v1 --set global.metrics.rules.enabled=true`
+# with default values (namespace "default", service "topic-tree").
 rule_files:
   - alerts.yaml
 
@@ -9,7 +10,7 @@ tests:
   - name: no pod reachable fires TopicTreeDown
     interval: 1m
     input_series:
-      - series: 'up{job="t-topic-tree", instance="a"}'
+      - series: 'up{namespace="default", service="topic-tree", instance="a"}'
         values: '0x10'
     alert_rule_test:
       - eval_time: 6m
@@ -18,15 +19,32 @@ tests:
           - exp_labels: { severity: critical }
             exp_annotations:
               summary: "Themenbaum-Dienst: kein Pod erreichbar"
-              description: "Prometheus erreicht seit 5 Minuten keinen Pod des Dienstes (Port internal, /metrics)."
+              description: "Prometheus erreicht keinen Pod des Dienstes (Port management, /metrics)."
+              runbook_url: "https://github.com/janschachtschabel/topic-tree-generator-11-2026/blob/main/docs/de/betrieb.md#topictreedown"
+
+  - name: a healthy pod of the same service in another namespace does not hide an outage
+    interval: 1m
+    input_series:
+      - series: 'up{namespace="default", service="topic-tree", instance="a"}'
+        values: '0x10'
+      - series: 'up{namespace="other", service="topic-tree", instance="b"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: TopicTreeDown
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: "Themenbaum-Dienst: kein Pod erreichbar"
+              description: "Prometheus erreicht keinen Pod des Dienstes (Port management, /metrics)."
               runbook_url: "https://github.com/janschachtschabel/topic-tree-generator-11-2026/blob/main/docs/de/betrieb.md#topictreedown"
 
   - name: one healthy pod keeps TopicTreeDown quiet
     interval: 1m
     input_series:
-      - series: 'up{job="t-topic-tree", instance="a"}'
+      - series: 'up{namespace="default", service="topic-tree", instance="a"}'
         values: '0x10'
-      - series: 'up{job="t-topic-tree", instance="b"}'
+      - series: 'up{namespace="default", service="topic-tree", instance="b"}'
         values: '1x10'
     alert_rule_test:
       - eval_time: 6m
@@ -36,9 +54,9 @@ tests:
   - name: many failing LLM calls fire TopicTreeLLMErrors
     interval: 1m
     input_series:
-      - series: 'topic_tree_llm_calls_total{step="plan_structure", outcome="ok"}'
+      - series: 'topic_tree_llm_calls_total{namespace="default", service="topic-tree", step="plan_structure", outcome="ok"}'
         values: '0+2x30'
-      - series: 'topic_tree_llm_calls_total{step="plan_structure", outcome="timeout"}'
+      - series: 'topic_tree_llm_calls_total{namespace="default", service="topic-tree", step="plan_structure", outcome="timeout"}'
         values: '0+2x30'
     alert_rule_test:
       - eval_time: 25m
@@ -53,9 +71,9 @@ tests:
   - name: callers without LLM rights (401/403) do not fire TopicTreeLLMErrors
     interval: 1m
     input_series:
-      - series: 'topic_tree_llm_calls_total{step="plan_structure", outcome="ok"}'
+      - series: 'topic_tree_llm_calls_total{namespace="default", service="topic-tree", step="plan_structure", outcome="ok"}'
         values: '0+1x30'
-      - series: 'topic_tree_llm_calls_total{step="plan_structure", outcome="http_403"}'
+      - series: 'topic_tree_llm_calls_total{namespace="default", service="topic-tree", step="plan_structure", outcome="http_403"}'
         values: '0+5x30'
     alert_rule_test:
       - eval_time: 25m
@@ -65,7 +83,7 @@ tests:
   - name: a single failure at low traffic does not fire TopicTreeLLMErrors
     interval: 1m
     input_series:
-      - series: 'topic_tree_llm_calls_total{step="plan_structure", outcome="timeout"}'
+      - series: 'topic_tree_llm_calls_total{namespace="default", service="topic-tree", step="plan_structure", outcome="timeout"}'
         values: '0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
     alert_rule_test:
       - eval_time: 20m
@@ -75,11 +93,11 @@ tests:
   - name: many 5xx answers fire TopicTreeServerErrors
     interval: 1m
     input_series:
-      - series: 'topic_tree_requests_total{route="v2.topic_tree", status="200"}'
+      - series: 'topic_tree_requests_total{namespace="default", service="topic-tree", route="v2.topic_tree", status="200"}'
         values: '0+3x30'
-      - series: 'topic_tree_requests_total{route="v2.topic_tree", status="503"}'
+      - series: 'topic_tree_requests_total{namespace="default", service="topic-tree", route="v2.topic_tree", status="503"}'
         values: '0+1x30'
-      - series: 'topic_tree_requests_total{route="health", status="200"}'
+      - series: 'topic_tree_requests_total{namespace="default", service="topic-tree", route="health", status="200"}'
         values: '0+100x30'
     alert_rule_test:
       - eval_time: 25m
@@ -94,11 +112,11 @@ tests:
   - name: slow p90 fires TopicTreeSlowRequests
     interval: 1m
     input_series:
-      - series: 'topic_tree_request_seconds_bucket{route="v2.topic_tree", le="120.0"}'
+      - series: 'topic_tree_request_seconds_bucket{namespace="default", service="topic-tree", route="v2.topic_tree", le="120.0"}'
         values: '0x40'
-      - series: 'topic_tree_request_seconds_bucket{route="v2.topic_tree", le="300.0"}'
+      - series: 'topic_tree_request_seconds_bucket{namespace="default", service="topic-tree", route="v2.topic_tree", le="300.0"}'
         values: '0+2x40'
-      - series: 'topic_tree_request_seconds_bucket{route="v2.topic_tree", le="+Inf"}'
+      - series: 'topic_tree_request_seconds_bucket{namespace="default", service="topic-tree", route="v2.topic_tree", le="+Inf"}'
         values: '0+2x40'
     alert_rule_test:
       - eval_time: 35m
@@ -107,13 +125,13 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: "Themenbaum-Dienst: P90 der Antwortzeit nahe der Frist"
-              description: "Das 90. Perzentil der Antwortzeit von /v2/topic-tree liegt seit 15 Minuten über 240 s."
+              description: "Das 90. Perzentil der Antwortzeit von /v2/topic-tree liegt über 240 s."
               runbook_url: "https://github.com/janschachtschabel/topic-tree-generator-11-2026/blob/main/docs/de/betrieb.md#topictreeslowrequests"
 
   - name: many failed description batches fire TopicTreeDescribeFailures
     interval: 1m
     input_series:
-      - series: 'topic_tree_warnings_total{code="DESCRIBE_FAILED"}'
+      - series: 'topic_tree_warnings_total{namespace="default", service="topic-tree", code="DESCRIBE_FAILED"}'
         values: '0+1x70'
     alert_rule_test:
       - eval_time: 65m

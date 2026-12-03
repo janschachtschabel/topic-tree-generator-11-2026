@@ -1,14 +1,15 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "topic-tree.fullname" . }}
-  labels: {{- include "topic-tree.labels" . | nindent 4 }}
+  name: {{ include "edusharing_common_lib.names.name" . }}
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
 spec:
-  selector: {{- include "topic-tree.selectorLabels" . | nindent 4 }}
+  type: ClusterIP
+  selector: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
   ports:
-    - name: http
-      port: {{ .Values.ports.http }}
-      targetPort: http
-    - name: internal
-      port: {{ .Values.ports.internal }}
-      targetPort: internal
+  - name: http-api
+    port: {{ .Values.service.port.api.external }}
+    targetPort: api
+  - name: http-management
+    port: {{ .Values.service.port.management }}
+    targetPort: management

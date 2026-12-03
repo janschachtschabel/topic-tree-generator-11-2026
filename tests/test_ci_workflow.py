@@ -52,3 +52,44 @@ def test_alert_rules_are_unit_tested_with_promtool() -> None:
     script = next(s["run"] for s in steps if "promtool" in s.get("run", ""))
     assert "test rules topic-tree.test.yml" in script
     assert (WORKFLOW.parents[2] / "tests" / "alerts" / "topic-tree.test.yml").exists()
+
+
+GITLAB_CI = WORKFLOW.parents[2] / ".gitlab-ci.yml"
+
+
+def _gitlab() -> dict:
+    return yaml.safe_load(GITLAB_CI.read_text(encoding="utf-8"))
+
+
+def test_images_carry_branch_slug_or_semver_but_never_latest() -> None:
+    # Leitfaden Kap. 4 (IT-Vorgaben 02.12.2026): branch tag $CI_COMMIT_REF_SLUG, release X.Y.Z, no latest, no SHA.
+    meta = next(s for s in _workflow()["jobs"]["publish"]["steps"] if s.get("id") == "meta")
+    assert "type=ref,event=branch" in meta["with"]["tags"]
+    assert "latest" not in meta["with"]["tags"]
+    gitlab = _gitlab()
+    branch = gitlab["image branch"]
+    assert '"$IMAGE:$CI_COMMIT_REF_SLUG"' in " ".join(branch["script"])
+    assert branch["rules"] == [{"if": "$CI_COMMIT_BRANCH"}]
+    assert ":latest" not in GITLAB_CI.read_text(encoding="utf-8")
+    chart_branch = " ".join(gitlab["chart branch"]["before_script"])
+    assert 'CHART_VERSION="0.0.0-$CI_COMMIT_REF_SLUG"' in chart_branch
+
+
+def test_gitlab_autodeploys_staging_with_delete_pod() -> None:
+    gitlab = _gitlab()
+    component = next(i for i in gitlab["include"] if "delete-pod" in i.get("component", ""))
+    assert component["inputs"]["pod-name"] == "^topic-tree-[0-9a-f]+-[0-9a-z]+$"
+    assert component["inputs"]["suffix"] == "-staging"
+    assert "deploy-k8s-staging" in gitlab
+    assert gitlab["workflow"]["auto_cancel"]["on_new_commit"] == "interruptible"
+    assert gitlab["image branch"].get("interruptible", True) and "interruptible" not in gitlab["deploy-k8s-staging"]
+
+
+def test_ci_fetches_the_common_lib_before_using_the_chart() -> None:
+    runs = [s.get("run", "") for s in _workflow()["jobs"]["test"]["steps"]]
+    assert runs.index("helm dependency update deploy/helm/topic-tree") < runs.index("uv run pytest -q")
+    publish = next(
+        s["run"] for s in _workflow()["jobs"]["publish"]["steps"] if s.get("name", "").startswith("Package and push")
+    )
+    assert publish.index("helm dependency update") < publish.index("helm package")
+    assert 'helm dependency update "$CHART"' in _gitlab()[".helm"]["before_script"]

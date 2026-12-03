@@ -160,3 +160,7 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
+
+# Helm dependencies are fetched by `helm dependency update` (Common Lib, no login)
+deploy/helm/*/charts/
+deploy/helm/*/Chart.lock

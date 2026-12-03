@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "edusharing_common_lib.names.name" . }}-env
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
+data:
+  SERVICE_ID: {{ include "edusharing_common_lib.names.name" . | quote }}
+  SERVICE_MODE: {{ .Values.config.serviceMode | quote }}
+  B_API_BASE_URL: {{ .Values.config.bApiBaseUrl | quote }}
+  B_API_ROUTE: {{ .Values.config.bApiRoute | quote }}
+  B_API_MODEL: {{ .Values.config.bApiModel | quote }}
+  B_API_MODEL_PROVIDER: {{ .Values.config.bApiModelProvider | quote }}
+  B_API_DELEGATION_HEADER: {{ .Values.config.bApiDelegationHeader | quote }}
+  LLM_PARAM_FAMILY: {{ .Values.config.llmParamFamily | quote }}
+  LLM_REASONING_EFFORT: {{ .Values.config.llmReasoningEffort | quote }}
+  LLM_OUTPUT_MODE: {{ .Values.config.llmOutputMode | quote }}
+  LLM_SEND_PROMPT_CACHE_KEY: {{ .Values.config.llmSendPromptCacheKey | quote }}
+  LLM_TIMEOUT_SECONDS: {{ .Values.config.llmTimeoutSeconds | quote }}
+  LLM_MAX_RETRIES: {{ .Values.config.llmMaxRetries | quote }}
+  LLM_MAX_CONCURRENCY: {{ .Values.config.llmMaxConcurrency | quote }}
+  MAX_TREE_DEPTH: {{ .Values.config.maxTreeDepth | quote }}
+  MAX_NODES_PER_LEVEL: {{ .Values.config.maxNodesPerLevel | quote }}
+  LEGACY_MAX_RETRIES: {{ .Values.config.legacyMaxRetries | quote }}
+  REQUEST_TIMEOUT_SECONDS: {{ .Values.config.requestTimeoutSeconds | quote }}
+  WEB_CONCURRENCY: {{ .Values.config.webConcurrency | quote }}
+  REF_ALLOWED_HOSTS: {{ .Values.config.refAllowedHosts | quote }}
+  REF_MAX_BYTES: {{ .Values.config.refMaxBytes | int64 | quote }}
+  REF_TIMEOUT_SECONDS: {{ .Values.config.refTimeoutSeconds | quote }}
+  ITEMS_INLINE_MAX: {{ .Values.config.itemsInlineMax | quote }}
+  MAX_REQUEST_BYTES: {{ .Values.config.maxRequestBytes | int64 | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  LOG_FORMAT: "json"
+  UI_ENABLED: {{ .Values.config.uiEnabled | quote }}
+  PUBLIC_PORT: {{ .Values.service.port.api.internal | quote }}
+  INTERNAL_PORT: {{ .Values.service.port.management | quote }}
+  PROMETHEUS_MULTIPROC_DIR: "/tmp/prometheus"
+  {{- range $name, $value := .Values.config.extraEnv }}
+  {{ $name }}: {{ $value | quote }}
+  {{- end }}

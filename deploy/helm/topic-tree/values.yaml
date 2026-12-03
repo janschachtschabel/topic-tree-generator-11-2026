@@ -1,174 +1,236 @@
-## @section Image
-## @param image.repository Image of the service (production: mirrored into the platform registry)
-## @param image.tag Image tag; defaults to the chart appVersion. Never use "latest" in production.
-## @param image.pullPolicy Pull policy
+# Structure as in the b-api chart and Leitfaden Anhang A: first `global` (shared with a parent chart), then local
+# values. `helm install topic-tree <chart>` runs without any values; everything an environment needs is off.
+## @param global Values shared with a parent chart (same keys as the b-api chart)
+global:
+  ## @param global.annotations Pod annotations for all charts
+  annotations: {}
+  cluster:
+    cert:
+      ## @param global.cluster.cert.annotations Certificate annotations (ingress)
+      annotations: {}
+    ingress:
+      ## @param global.cluster.ingress.ingressClassName Ingress class
+      ingressClassName: nginx
+    istio:
+      ## @param global.cluster.istio.enabled Istio service mesh (no Ingress object is rendered with Istio)
+      enabled: false
+    networkPolicy:
+      ## @param global.cluster.networkPolicy.enabled Render NetworkPolicies
+      enabled: false
+      ## @param global.cluster.networkPolicy.strict Empty clients list: nobody instead of the whole namespace
+      strict: false
+      ## @param global.cluster.networkPolicy.extraIngress Additional rules for all charts
+      extraIngress: []
+    pdb:
+      ## @param global.cluster.pdb.enabled Render a PodDisruptionBudget (keeps pods during node drains)
+      enabled: false
+  image:
+    ## @param global.image.pullPolicy Image pull policy (Always: a branch tag is pulled again on every pod start)
+    pullPolicy: Always
+    ## @param global.image.pullSecrets Image pull secrets
+    pullSecrets: []
+    ## @param global.image.registry Image registry
+    registry: docker.edu-sharing.com
+    ## @param global.image.repository Path below the registry (the GitLab CI pushes to projects/wlo)
+    repository: projects/wlo
+    ## @param global.image.common Path of shared images below the registry (Common Lib)
+    common: community/common
+  metrics:
+    rules:
+      ## @param global.metrics.rules.enabled Render the PrometheusRule (needs monitoring.coreos.com/v1)
+      enabled: false
+    scrape:
+      ## @param global.metrics.scrape.interval Scrape interval
+      interval: 60s
+      ## @param global.metrics.scrape.timeout Scrape timeout
+      timeout: 60s
+    servicemonitor:
+      ## @param global.metrics.servicemonitor.enabled Render the ServiceMonitor (needs monitoring.coreos.com/v1)
+      enabled: false
+  ## @param global.security Pod security context for all charts (merged into podSecurityContext)
+  security: {}
+
+## @param nameOverride Name of all objects (= service id and proxy name at the b-api)
+nameOverride: topic-tree
+
+## @param image Image of the service
 image:
-  repository: registry.example.org/projects/wlo/topic-tree
+  ## @param image.name Image name below global.image.registry/global.image.repository
+  name: topic-tree
+  ## @param image.tag Image tag (empty: chart appVersion; branch charts carry the branch slug)
   tag: ""
-  pullPolicy: IfNotPresent
 
-## @param imagePullSecrets Pull secrets if the registry is private
-imagePullSecrets: []
-
-## @param replicaCount Number of pods (the service is stateless; any pod answers any request)
+## @param replicaCount Number of pods (stateless: any pod answers any request)
 replicaCount: 2
 
-## @section Service configuration (each value becomes an environment variable, see .env.example)
-## @param config.serviceMode auto | bapi | standalone (behind the b-api in production: bapi)
-## @param config.bApiBaseUrl Base URL of the b-api
-## @param config.bApiRoute Option 1: route name on the b-api LLM router (used first whenever set)
-## @param config.bApiModel Option 2: single model, used only when bApiRoute is empty
-## @param config.bApiModelProvider Provider of bApiModel at the b-api: openai | academiccloud
-## @param config.bApiDelegationHeader Custom header name for raw delegation token (empty: Authorization Bearer)
-## @param config.llmParamFamily common | gpt5 | classic (must match the route's models)
-## @param config.llmReasoningEffort Max reasoning effort: none | minimal | low (capped at low)
-## @param config.llmOutputMode json_schema | json_object | prompt
-## @param config.llmSendPromptCacheKey auto | true | false
-## @param config.llmTimeoutSeconds Timeout per LLM call
-## @param config.llmMaxRetries Transport retries per LLM call
-## @param config.llmMaxConcurrency Parallel LLM calls per worker process
-## @param config.maxTreeDepth Hard upper limit on requested tree depth (cost control)
-## @param config.maxNodesPerLevel Hard upper limit on requested nodes per level (cost control)
-## @param config.legacyMaxRetries Transport retries for the frozen v1 endpoints
-## @param config.requestTimeoutSeconds Deadline per request; the b-api proxy timeout must be larger
-## @param config.webConcurrency gunicorn workers per pod
-## @param config.refAllowedHosts Comma-separated hosts allowed for items_ref/fulltext.ref (empty: none)
-## @param config.refMaxBytes Maximum download size per referenced resource in bytes
-## @param config.refTimeoutSeconds Timeout in seconds per referenced URL download
-## @param config.itemsInlineMax Maximum number of inline items per request
-## @param config.maxRequestBytes Maximum request body size in bytes (413 above it)
-## @param config.logLevel Log level
-## @param config.uiEnabled Serve the built-in test UI under /ui/ (keep false in production)
-## @param config.extraEnv Additional environment variables (name: value)
+## @param service Ports of the ClusterIP service
+service:
+  port:
+    api:
+      ## @param service.port.api.internal Container port of the public API (reached only via the b-api)
+      internal: 8000
+      ## @param service.port.api.external Service port of the public API
+      external: 8000
+    ## @param service.port.management Internal port: /health, /ready, /metrics (cluster-internal only)
+    management: 9000
+
+## @param ingress Ingress (off: the b-api reaches the Service directly)
+ingress:
+  ## @param ingress.enabled Render an Ingress for the API port (not needed behind the b-api; test via port-forward)
+  enabled: false
+  ## @param ingress.annotations Ingress annotations (set proxy timeouts above config.requestTimeoutSeconds)
+  annotations: {}
+  ## @param ingress.hosts Host names, e.g. topic-tree.example.org
+  hosts: []
+  ## @param ingress.tls TLS configuration
+  tls: []
+  ## @param ingress.paths Public paths
+  paths: [/]
+
+## @param networkPolicy Incoming NetworkPolicy via the Common Lib helper
+networkPolicy:
+  ## @param networkPolicy.enabled Overrides global.cluster.networkPolicy.enabled (null: global value)
+  enabled: null
+  ## @param networkPolicy.clients Apps (app.kubernetes.io/name) of the same namespace that may call the API
+  clients: [bildungs-api]
+  ## @param networkPolicy.extraIngress Additional rules, e.g. for a b-api in another namespace
+  extraIngress: []
+
+## Each config value becomes an environment variable in the ConfigMap (see .env.example).
+## @param config Service settings, rendered into the ConfigMap
 config:
+  ## @param config.serviceMode auto | bapi | standalone (behind the b-api in production: bapi)
   serviceMode: bapi
+  ## @param config.bApiBaseUrl Base URL of the b-api (same namespace: http://bildungs-api:8080)
   bApiBaseUrl: https://b-api.staging.openeduhub.net
+  ## @param config.bApiRoute Option 1: route name on the b-api LLM router (used first whenever set)
   bApiRoute: topic-tree-generator
+  ## @param config.bApiModel Option 2: single model, used only when bApiRoute is empty
   bApiModel: ""
+  ## @param config.bApiModelProvider Provider of bApiModel at the b-api: openai | academiccloud
   bApiModelProvider: openai
+  ## @param config.bApiDelegationHeader Custom header name for the raw delegation token (empty: Authorization Bearer)
   bApiDelegationHeader: ""
+  ## @param config.llmParamFamily common | gpt5 | classic (must match the route's models)
   llmParamFamily: common
+  ## @param config.llmReasoningEffort Max reasoning effort: none | minimal | low (capped at low)
   llmReasoningEffort: none
+  ## @param config.llmOutputMode json_schema | json_object | prompt
   llmOutputMode: json_schema
+  ## @param config.llmSendPromptCacheKey auto | true | false
   llmSendPromptCacheKey: auto
+  ## @param config.llmTimeoutSeconds Timeout per LLM call
   llmTimeoutSeconds: 120
+  ## @param config.llmMaxRetries Transport retries per LLM call
   llmMaxRetries: 3
+  ## @param config.llmMaxConcurrency Parallel LLM calls per worker process
   llmMaxConcurrency: 20
+  ## @param config.maxTreeDepth Hard upper limit on requested tree depth (cost control)
   maxTreeDepth: 3
+  ## @param config.maxNodesPerLevel Hard upper limit on requested nodes per level (cost control)
   maxNodesPerLevel: 20
+  ## @param config.legacyMaxRetries Transport retries for the frozen v1 endpoints
   legacyMaxRetries: 4
+  ## @param config.requestTimeoutSeconds Deadline per request; the b-api responseTimeout (idle time) must be larger
   requestTimeoutSeconds: 280
+  ## @param config.webConcurrency gunicorn workers per pod
   webConcurrency: 2
+  ## @param config.refAllowedHosts Comma-separated hosts allowed for items_ref/fulltext.ref (empty: none)
   refAllowedHosts: ""
+  ## @param config.refMaxBytes Maximum download size per referenced resource in bytes
   refMaxBytes: 10485760
+  ## @param config.refTimeoutSeconds Timeout in seconds per referenced URL download
   refTimeoutSeconds: 20
+  ## @param config.itemsInlineMax Maximum number of inline items per request
   itemsInlineMax: 500
+  ## @param config.maxRequestBytes Maximum request body size in bytes (413 above it)
   maxRequestBytes: 33554432
+  ## @param config.logLevel Log level
   logLevel: INFO
+  ## @param config.uiEnabled Serve the built-in test UI under /ui/ (keep false in production)
   uiEnabled: false
+  ## @param config.extraEnv Additional environment variables (name: value)
   extraEnv: {}
-
-## @section Secrets (names only, never values)
-## @param secrets.existingSecret Secret with OPENAI_API_KEY / SERVICE_API_KEYS for standalone mode (optional)
-secrets:
+  ## @param config.existingSecret Secret with OPENAI_API_KEY / SERVICE_API_KEYS for standalone mode (name only, optional)
   existingSecret: ""
+  metrics:
+    ## @param config.metrics.extraLabels Extra labels on ServiceMonitor and PrometheusRule (e.g. release: kps)
+    extraLabels: {}
+    ## @param config.metrics.minRequests Ratio alerts need at least this many calls in 10 minutes
+    minRequests: 10
+    ## @param config.metrics.runbookUrl Runbook the alerts link to (anchor per alert is appended)
+    runbookUrl: https://github.com/janschachtschabel/topic-tree-generator-11-2026/blob/main/docs/de/betrieb.md
+    rules:
+      down:
+        ## @param config.metrics.rules.down.enabled TopicTreeDown: no pod reachable
+        enabled: true
+        ## @param config.metrics.rules.down.for Duration until the alert fires
+        for: 5m
+        ## @param config.metrics.rules.down.labels Labels of the alert
+        labels: {severity: critical}
+      serverErrors:
+        ## @param config.metrics.rules.serverErrors.enabled TopicTreeServerErrors: share of 5xx answers
+        enabled: true
+        ## @param config.metrics.rules.serverErrors.for Duration until the alert fires
+        for: 10m
+        ## @param config.metrics.rules.serverErrors.labels Labels of the alert
+        labels: {severity: warning}
+        ## @param config.metrics.rules.serverErrors.ratio Alert above this share of 5xx over 10 minutes
+        ratio: 0.05
+      llmErrors:
+        ## @param config.metrics.rules.llmErrors.enabled TopicTreeLLMErrors: share of failed LLM calls (401/403 not counted)
+        enabled: true
+        ## @param config.metrics.rules.llmErrors.for Duration until the alert fires
+        for: 10m
+        ## @param config.metrics.rules.llmErrors.labels Labels of the alert
+        labels: {severity: warning}
+        ## @param config.metrics.rules.llmErrors.ratio Alert above this share of failed LLM calls over 10 minutes
+        ratio: 0.2
+      slowRequests:
+        ## @param config.metrics.rules.slowRequests.enabled TopicTreeSlowRequests: p90 response time near the deadline
+        enabled: true
+        ## @param config.metrics.rules.slowRequests.for Duration until the alert fires
+        for: 15m
+        ## @param config.metrics.rules.slowRequests.labels Labels of the alert
+        labels: {severity: warning}
+        ## @param config.metrics.rules.slowRequests.seconds Alert when p90 of /v2/topic-tree exceeds this
+        seconds: 240
+      describeFailures:
+        ## @param config.metrics.rules.describeFailures.enabled TopicTreeDescribeFailures: failed description batches
+        enabled: true
+        ## @param config.metrics.rules.describeFailures.for Duration until the alert fires
+        for: 0m
+        ## @param config.metrics.rules.describeFailures.labels Labels of the alert
+        labels: {severity: info}
+        ## @param config.metrics.rules.describeFailures.perHour Alert above this many DESCRIBE_FAILED warnings per hour
+        perHour: 20
 
-## @section Ports
-## @param ports.http Public API port (reached only via the b-api)
-## @param ports.internal Internal port: /health, /ready, /metrics (cluster-internal only)
-ports:
-  http: 8000
-  internal: 9000
-
-## @param resources Requests and limits. Measure before production (see docs/steckbrief.md).
+## @param resources Requests and limits (measured, see docs/de/steckbrief.md)
 resources:
-  requests:
-    cpu: 100m
-    memory: 256Mi
-  limits:
-    memory: 512Mi
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 512Mi}
 
-## @section Probes (both without dependencies; Leitfaden Kap. 3)
-## @param probes.liveness Liveness probe: /health on the internal port
-## @param probes.readiness Readiness probe: /health on the public port, so a broken public listener leaves rotation
+## @param probes Probes without dependencies (Leitfaden Kap. 3): liveness on management, readiness on the API port
 probes:
   liveness:
-    httpGet: { path: /health, port: internal }
+    httpGet: {path: /health, port: management}
     periodSeconds: 15
     timeoutSeconds: 3
     failureThreshold: 3
   readiness:
-    httpGet: { path: /health, port: http }
+    httpGet: {path: /health, port: api}
     periodSeconds: 10
     timeoutSeconds: 3
     failureThreshold: 3
 
-## @param podDisruptionBudget.enabled Keep pods running during node drains (requests take up to 280 s)
-## @param podDisruptionBudget.maxUnavailable Pods that may be evicted at the same time
+## @param podDisruptionBudget.maxUnavailable Pods that may be evicted at once (with global.cluster.pdb.enabled)
 podDisruptionBudget:
-  enabled: true
   maxUnavailable: 1
 
-## @param terminationGracePeriodSeconds Lets running requests finish (above requestTimeoutSeconds + 10 s)
-terminationGracePeriodSeconds: 300
+## @param terminationGracePeriod Seconds for a clean shutdown (above config.requestTimeoutSeconds + 10 s)
+terminationGracePeriod: 300
 
-## @section Ingress (normally not needed: the b-api reaches the Service directly)
-## @param ingress.enabled Create an Ingress for the public port
-## @param ingress.className Ingress class
-## @param ingress.annotations Annotations (set proxy timeouts above requestTimeoutSeconds)
-## @param ingress.hosts Hosts and paths
-## @param ingress.tls TLS configuration
-ingress:
-  enabled: false
-  className: ""
-  annotations: {}
-  hosts:
-    - host: topic-tree.example.org
-      paths:
-        - path: /
-          pathType: Prefix
-  tls: []
-
-## @section NetworkPolicy (off until T6 names the namespaces of b-api/ingress and monitoring)
-## @param networkPolicy.enabled Create a NetworkPolicy
-## @param networkPolicy.publicFrom Peers allowed on the public port (e.g. the b-api namespace)
-## @param networkPolicy.internalFrom Peers allowed on the internal port (monitoring)
-## @param networkPolicy.egress Additional egress rules besides DNS (e.g. ipBlock of the b-api or LLM endpoint)
-networkPolicy:
-  enabled: false
-  publicFrom: []
-  internalFrom: []
-  egress: []
-
-## @section Monitoring
-## @param serviceMonitor.enabled Create a ServiceMonitor (Prometheus Operator)
-## @param serviceMonitor.interval Scrape interval
-## @param serviceMonitor.labels Extra labels, e.g. the release label the Prometheus Operator selects by
-serviceMonitor:
-  enabled: false
-  interval: 30s
-  labels: {}
-
-## @param prometheusRule.enabled Create alert rules (Prometheus Operator)
-## @param prometheusRule.labels Extra labels, e.g. the release label the Prometheus Operator selects by
-## @param prometheusRule.llmErrorRatio Alert when this share of LLM calls fails over 10 minutes (401/403 not counted)
-## @param prometheusRule.serverErrorRatio Alert when this share of requests ends with 5xx over 10 minutes
-## @param prometheusRule.minRequests Ratio alerts need at least this many calls in 10 minutes (no alert on one failure)
-## @param prometheusRule.slowRequestSeconds Alert when p90 request duration exceeds this
-## @param prometheusRule.describeFailuresPerHour Alert when more description batches (DESCRIBE_FAILED) fail per hour
-## @param prometheusRule.runbookUrl Runbook the alerts link to (anchor per alert is appended)
-prometheusRule:
-  enabled: false
-  labels: {}
-  llmErrorRatio: 0.2
-  serverErrorRatio: 0.05
-  minRequests: 10
-  slowRequestSeconds: 240
-  describeFailuresPerHour: 20
-  runbookUrl: https://github.com/janschachtschabel/topic-tree-generator-11-2026/blob/main/docs/de/betrieb.md
-
-## @section Autoscaling
-## @param autoscaling.enabled Create a HorizontalPodAutoscaler
+## @param autoscaling.enabled Render a HorizontalPodAutoscaler (replicaCount is then ignored)
 ## @param autoscaling.minReplicas Minimum pods
 ## @param autoscaling.maxReplicas Maximum pods
 ## @param autoscaling.targetCPUUtilizationPercentage CPU target (the service mostly waits on the LLM)
@@ -178,11 +240,22 @@ autoscaling:
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
 
-## @param podAnnotations Extra pod annotations
+## @param podAnnotations Pod annotations
 podAnnotations: {}
-## @param nodeSelector Node selector
-nodeSelector: {}
+## @param nodeAffinity Node affinity
+nodeAffinity: {}
 ## @param tolerations Tolerations
 tolerations: []
-## @param affinity Affinity
-affinity: {}
+## @param podSecurityContext Pod security context (Pod Security "restricted"; the image runs as uid 10001)
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile: {type: RuntimeDefault}
+## @param securityContext Container security context (read-only root, only /tmp is writable)
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
