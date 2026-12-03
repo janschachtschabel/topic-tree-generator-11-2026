@@ -2,7 +2,7 @@
 
 > 🇬🇧 English version: [`../en/service-profile.md`](../en/service-profile.md) · Details zu Betrieb, Runbook und Messungen: [Betriebshandbuch][betrieb]
 
-Stand: **03.12.2026** · Version: **`0.5.0`** · Repository: [GitLab, Branch `v2`][repo]
+Stand: **03.12.2026** · Version: **`3.0.0`** (GitHub; GitLab-Release `0.5.0`) · Repository: [GitLab, Branch `v2`][repo]
 
 Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorhanden` · `In Klärung` / `In Nacharbeit` (vor Übergabe an T6 offen)
 
@@ -13,7 +13,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Service** | `topic-tree` (Themenbaum-Dienst) |
 | **Funktionalität / Kurzbeschreibung** | Erzeugt Themenbäume (Sammlungsstrukturen) für Bildungsinhalte: aus einem Thema, einem Strukturdokument wie einem Lehrplan, aus Ordnern und Dateien oder aus unstrukturierten Inhalten. Entwürfe lassen sich mit Rückmeldungen weiterentwickeln, Inhalte werden den Knoten zugeordnet. |
 | **Fähigkeiten / Use Cases** | • `topic`: Baum aus einem Thema<br>• `document`: Baum aus Strukturdokument (z. B. Lehrplan)<br>• `folders`: Baum aus Ordnern und Dateien<br>• `contents`: Baum aus unstrukturierten Inhalten<br>• `refine`: Baum überarbeiten (Text-Rückmeldung oder gezielte Änderungen `add`/`remove`/`move`/`edit`/`split` …)<br>• `describe`: neue Knotenbeschreibungen mit Baum als Kontext<br>• `assign_only`: Inhalte in bestehenden Baum einsortieren (auch Repo-Sammlungen, `nodeId` bleibt)<br>• Inhaltszuordnung mit Konfidenz<br>• Vokabular-Klassifikation (SkoHub-URIs)<br>• Kombinationen (z. B. Thema + Dokument + Inhalte) |
-| **Stabile Version** | `vorhanden` (`0.5.0`, Tag `v0.5.0` auf GitLab und GitHub, Image + Chart aus beiden CIs; folgt auf GitLab `0.4.0`, ersetzt die GitHub-Zwischenstände `2.x`) |
+| **Stabile Version** | `vorhanden` (GitLab-Tag `0.5.0`, Image + Chart `0.5.0` aus der GitLab-CI; gebaut aus GitHub `3.0.0`, GitLab und GitHub zählen getrennt) |
 | **Technischer Owner** | Jan Schachtschabel · Vertretung `In Klärung` |
 | **Jira** | `vorhanden` (WLO-87) |
 | **Autodeployment** | `In Klärung` (`delete-pod` vorbereitet, auskommentiert: Projekt hat keinen Zugriff auf die Komponente; T6 muss Zugriff, Agent und Namespace freigeben) |

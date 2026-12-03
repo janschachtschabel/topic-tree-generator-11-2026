@@ -1,6 +1,6 @@
 # Lint, tests, chart checks, images and charts per branch and release (Leitfaden Kap. 4, Anhang B); autodeployment
 # to staging is prepared but commented out. Branch builds: image `:$CI_COMMIT_REF_SLUG`, chart `0.0.0-<slug>`.
-# Tags vX.Y.Z (= pyproject version): image and chart `X.Y.Z`. Never `latest`, never a commit SHA.
+# Tags X.Y.Z or vX.Y.Z (GitLab numbering, independent of the GitHub version in pyproject): image and chart `X.Y.Z`. Never `latest`, never a commit SHA.
 stages:
   - test
   - build
@@ -121,11 +121,11 @@ image branch:
 image release:
   extends: .docker
   script:
-    - VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
-    - test "$CI_COMMIT_TAG" = "v$VERSION" || (echo "tag $CI_COMMIT_TAG != v$VERSION" && exit 1)
+    # GitLab numbers its releases on its own (tag vX.Y.Z); the code may carry the GitHub version.
+    - VERSION="${CI_COMMIT_TAG#v}"
     - docker buildx build --tag "$IMAGE:$VERSION" --tag "$IMAGE:${VERSION%.*}" --push .
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/
 
 .chart:
   extends: .helm
@@ -152,11 +152,11 @@ chart release:
   extends: .chart
   before_script:
     - helm dependency update "$CHART"
-    - VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
-    - test "$CI_COMMIT_TAG" = "v$VERSION" || (echo "tag $CI_COMMIT_TAG != v$VERSION" && exit 1)
+    # GitLab numbers its releases on its own (tag vX.Y.Z); the code may carry the GitHub version.
+    - VERSION="${CI_COMMIT_TAG#v}"
     - export CHART_VERSION="$VERSION" APP_VERSION="$VERSION"
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+    - if: $CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/
 
 # Job from the component (deploy-k8s + suffix), see the include block at the top:
 # deploy-k8s-staging:
