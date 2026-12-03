@@ -101,7 +101,7 @@ def kinds(docs: list[dict]) -> dict[str, dict]:
 
 @needs_helm
 def test_helm_lint_strict_passes() -> None:
-    for args in ([], ALL_ON):
+    for args in ([], ALL_ON[2:]):  # `helm lint` has no --api-versions
         result = subprocess.run(
             [HELM, "lint", "--strict", str(CHART), *args], check=False, capture_output=True, text=True
         )

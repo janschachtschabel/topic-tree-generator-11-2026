@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+Changed (Entwicklerleitfaden 03.12.2026 and IT deployment rules of 02.12.2026)
+- Helm chart rebuilt on the edu-sharing Common Lib (`edu_sharing-community-common-lib` 1.x.x): names, labels, image
+  prefix and the NetworkPolicy come from its helpers; values laid out like the b-api chart (`global.*`,
+  `nameOverride`, `image.name`/`image.tag`, `service.port.*`, `config.*` in a ConfigMap with checksum,
+  alert rules under `config.metrics.rules.<rule>`). `global.image.pullPolicy: Always`, Service `ClusterIP`, Ingress
+  off and only without Istio, ServiceMonitor/PrometheusRule only with `monitoring.coreos.com/v1`, PodDisruptionBudget
+  via `global.cluster.pdb.enabled` (off). Alert expressions are limited to the release's namespace and service.
+  **Breaking for chart users:** old keys (`image.repository`, `ports.*`, `secrets.existingSecret`,
+  `networkPolicy.publicFrom`/`internalFrom`/`egress`, `serviceMonitor.*`, `prometheusRule.*`,
+  `podDisruptionBudget.enabled`, `terminationGracePeriodSeconds`) are gone; see `docs/en/operations.md`.
+- NetworkPolicy is incoming only (b-api on the API port, Prometheus on the management port); egress rules are gone.
+- Images: branch builds carry the branch slug (GitHub `:main`, GitLab `:$CI_COMMIT_REF_SLUG`), releases `X.Y.Z`;
+  `latest` is no longer published. GitLab builds a chart `0.0.0-<slug>` per branch and includes `delete-pod` for
+  staging autodeployment (manual until T6 confirms agent and namespace). `docker-compose.yml` defaults to `:main`.
+- Docs: the b-api LLM cache applies only with `temperature: 0`, so identical requests are not served from it;
+  `responseTimeout` of the proxy entry is idle time; success is always `200` (the proxy turns 2xx into 200).
+- Tests guard that the OpenAPI documents no 201/202/204 and that string error bodies of the b-api
+  (`{"error": "… NOT_ELIGIBLE …"}`) stay permanent errors.
+
 ## 2.2.0 (2026-11-26)
 
 New

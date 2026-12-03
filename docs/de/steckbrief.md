@@ -2,7 +2,7 @@
 
 > 🇬🇧 English version: [`../en/service-profile.md`](../en/service-profile.md) · Details zu Betrieb, Runbook und Messungen: [Betriebshandbuch][betrieb]
 
-Stand: **01.12.2026** · Version: **`2.2.0`** · Repository: [GitLab, Branch `v2`][repo]
+Stand: **03.12.2026** · Version: **`2.2.0`** · Repository: [GitLab, Branch `v2`][repo]
 
 Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorhanden` · `In Klärung` / `In Nacharbeit` (vor Übergabe an T6 offen)
 
@@ -16,17 +16,18 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Stabile Version** | `vorhanden` (`2.2.0`, Tag `v2.2.0`, Image + OCI-Chart auf GHCR) |
 | **Technischer Owner** | Jan Schachtschabel · Vertretung `In Klärung` |
 | **Jira** | `vorhanden` (WLO-87) |
+| **Autodeployment** | `In Klärung` (`delete-pod` eingebunden, Job `deploy-k8s-staging` manuell bis T6 Agent und Namespace bestätigt) |
 | **Deployment Status** | `extern` (Docker-Testinstanz) · `staging` (`0.4.0`, Upgrade `2.2.0` vorbereitet) · `prod` (ausstehend) |
 | **Repository** | `vorhanden` ([GitLab][repo], Branch `v2`; Abgleich auf `2.2.0` `In Klärung`) |
 | **OpenAPI Spec** | `vorhanden` (`GET /openapi.json`, `/docs`, `/redoc`; [API-Referenz][api]) |
-| **Pipeline und Git-Tags** | `vorhanden` (Tags `vX.Y.Z`, [`.gitlab-ci.yml`][gitlabci]; Lint, Tests, Helm-Lint, Image + Chart bei Tag) |
+| **Pipeline und Git-Tags** | `vorhanden` ([`.gitlab-ci.yml`][gitlabci]; Lint, Tests, Helm-Lint; je Branch Image `:<branch-slug>` + Chart `0.0.0-<slug>`, je Tag `vX.Y.Z` Image + Chart `X.Y.Z`; kein `latest`) |
 | **Endpunkte** | `vorhanden` (öffentlich: `POST /v2/topic-tree`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; Infrastruktur: `/_ping`, `/health`, `/ready`, `/metrics`) |
 | **Endpunkte auf zwei Ports** | `vorhanden` (`8000` öffentlich; `9000` intern: `/health`, `/ready`, `/metrics`) |
-| **Header / Content-Types** | `geprüft` (nur JSON; `Authorization: Bearer bdt_…`, `b3`/`X-B3-*`, `x-client-trace-id`) |
+| **Header / Content-Types** | `geprüft` (nur JSON; `Authorization: Bearer bdt_…`, `b3`/`X-B3-*`, `x-client-trace-id`; Erfolg immer `200`, kein 201/202/204; keine personenbezogenen GET-Antworten, daher kein `Cache-Control` nötig) |
 | **Asynchrone Job-Endpunkte** | `geprüft` (keine, alles synchron; Hintergrund über Kestra-Flow) |
 | **Timeout für Requests** | `geprüft` (Dienst 280 s; Proxy `responseTimeout` ≥ 310 000 ms) |
 | **Readiness Status** | `geprüft` (Probes ohne externe Abhängigkeiten) |
-| **Qualität** | `geprüft` (720 pytest, 44 UI-Tests, 8 Alarmregel-Tests, Audits + [Live-Test][livetest]) |
+| **Qualität** | `geprüft` (730 pytest, 44 UI-Tests, 9 Alarmregel-Tests, Audits + [Live-Test][livetest]) |
 
 ## Architektur
 
@@ -41,16 +42,16 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Nutzt Routing** | `geprüft` (ja, Route `topic-tree-generator`) |
 | **Nutzt API Keys** | `geprüft` (nein, nur Delegations-Token; Keys nur im Standalone-Modus) |
 | **Repo über B-API** | `geprüft` (nein, kein Repo-Zugriff; `nodeId` nur durchgereicht) |
-| **Benötigte Dienste** | `geprüft` (nur b-api LLM-Router) |
+| **Benötigte Dienste** | `geprüft` (nur b-api LLM-Router `…/llm/router/chat/completions`; keine Person nötig, Gäste gehen) |
 | **Delegations-Scopes** | `geprüft` (`llm`) |
 
 ## Deployment und Infrastruktur
 
 | Feld | Status |
 |---|---|
-| **HELM** | `vorhanden` ([`deploy/helm/topic-tree`][helm], [`values.yaml`][values]; OCI-Chart `2.2.0`) |
+| **HELM** | `vorhanden` ([`deploy/helm/topic-tree`][helm], [`values.yaml`][values]; Common Lib 1.x.x, Werte wie b-api-Chart, `pullPolicy: Always`, ohne Werte ausrollbar) |
 | **Docker-Files** | `vorhanden` ([`Dockerfile`][dockerfile], [`docker-compose.yml`][compose]; 70 MB komprimiert) |
-| **Abschaltbare Komponenten** | `geprüft` (Test-UI, Ingress, NetworkPolicy, ServiceMonitor, PrometheusRule, HPA) |
+| **Abschaltbare Komponenten** | `geprüft` (Test-UI, Ingress, NetworkPolicy, ServiceMonitor, PrometheusRule, HPA, PDB; alle im Standard aus) |
 | **Datenbank** | `geprüft` (nein) |
 | **Große Daten** | `geprüft` (nein; Vokabular-Snapshot < 200 KB) |
 
@@ -59,7 +60,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | Feld | Status |
 |---|---|
 | **Authentifizierung** | `geprüft` (Delegations-Token der b-api, ohne Token `401`) |
-| **Network Policy** | `vorhanden` ([Template][netpol], standardmäßig aus; Namespaces `In Klärung`) |
+| **Network Policy** | `vorhanden` ([Helper der Common Lib][netpol], nur eingehend: `bildungs-api` → API, Monitoring → `9000`; standardmäßig aus; Namespaces `In Klärung`) |
 | **ENV Variablen** | `vorhanden` ([`.env.example`][env], [`values.yaml`][values]) |
 | **Benötigte Secrets** | `geprüft` (keine hinter b-api; standalone: `OPENAI_API_KEY`, `SERVICE_API_KEYS`) |
 | **Pod Security** | `geprüft` (`restricted`, Non-Root, read-only Root-FS) |
@@ -69,7 +70,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | Feld | Status |
 |---|---|
 | **Prometheus** | `vorhanden` (`:9000/metrics`, Präfix `topic_tree_*`) |
-| **Alarmregeln** | `vorhanden` ([5 Alarme][rules] mit Runbook, `promtool`-getestet) |
+| **Alarmregeln** | `vorhanden` ([5 Alarme][rules] unter `config.metrics.rules`, auf eigenen Namespace begrenzt, mit Runbook, `promtool`-getestet) |
 | **B3-Tracing** | `vorhanden` (B3 + `x-client-trace-id` gelesen, geloggt, an b-api weitergegeben; kein OTel-Export) |
 | **Logging** | `vorhanden` (JSON nach stdout, ohne Tokens) |
 
@@ -79,7 +80,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 |---|---|
 | **CPU, RAM und Storage** | `geprüft` (Requests 100m / 256Mi, Limit 512Mi; kein Storage) |
 | **Laufzeit** | `geprüft` (2 Ebenen 14–20 s, 3 Ebenen ~20 s, unter Last P90 112 s; [Messung][messung]) |
-| **Kostenschätzung** | `In Nacharbeit` (Token-Modell [vorhanden][messung]; Kosten aus b-api-Staging offen) |
+| **Kostenschätzung** | `In Nacharbeit` (Token-Modell [vorhanden][messung]; Kosten aus b-api-Staging offen; LLM-Cache der b-api greift nicht, da ohne `temperature: 0`) |
 
 ## Abweichungen vom Leitfaden (begründet)
 
@@ -94,7 +95,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 
 - b-api: Proxy `topic-tree` + Route `topic-tree-generator` einrichten
 - Staging: Upgrade auf `2.2.0`, Kostenmessung
-- T6: Namespaces für NetworkPolicy, Vertretung benennen
+- T6: Namespaces für NetworkPolicy, Agent und Namespace für `delete-pod`, Registry-Pfad (`projects/wlo` oder `community`), Vertretung benennen
 - GitLab-Branch `v2` auf `2.2.0` abgleichen
 
 [repo]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/tree/v2
