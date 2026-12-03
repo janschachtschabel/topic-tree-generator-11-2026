@@ -96,7 +96,7 @@ Nutzt [`docker-compose.yml`](docker-compose.yml) mit Traefik-HTTPS-Labels; beim 
 Statt des Branch-Images `:main` ein bestimmtes Release-Tag festlegen (für Staging und Produktion empfohlen):
 
 ```shell
-IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.0.0 docker compose up -d
+IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.0.1 docker compose up -d
 ```
 
 ### Variante C: Kubernetes / Helm-Chart (`deploy/helm/topic-tree`)

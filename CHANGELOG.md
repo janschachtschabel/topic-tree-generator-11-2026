@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.0.1 (2026-12-03)
+
+GitLab `0.5.1` is built from this version.
 
 Security (audit of 2026-12-03 with Cloudflare's security-audit skill)
 - Key assignment was quadratic: many key-less nodes with the same title in `current_tree` or `folders` blocked a
