@@ -16,7 +16,7 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 | **Stable version** | `present` (`2.2.0`, tag `v2.2.0`, image + OCI chart on GHCR) · next release with the guide adaptation (chart not backward compatible): `3.0.0` recommended, `being clarified` |
 | **Technical owner** | Jan Schachtschabel · deputy `being clarified` |
 | **Jira** | `present` (WLO-87) |
-| **Autodeployment** | `being clarified` (`delete-pod` included, job `deploy-k8s-staging` manual until T6 confirms agent and namespace) |
+| **Autodeployment** | `being clarified` (`delete-pod` prepared, commented out: the project has no access to the component; T6 has to grant access, agent and namespace) |
 | **Deployment status** | `external` (Docker test instance) · `staging` (`0.4.0`, upgrade prepared) · `prod` (pending) |
 | **Repository** | `present` ([GitLab][repo], branch `v2`; sync to the current state `being clarified`) |
 | **OpenAPI spec** | `present` (`GET /openapi.json`, `/docs`, `/redoc`; [API reference][api]) |
@@ -99,7 +99,7 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 - b-api: set up proxy `topic-tree` + route `topic-tree-generator`
 - Decide the next release version (`3.0.0` recommended), then tag it
 - Staging: upgrade to the new release (delete the Deployment once with `--cascade=orphan`), cost measurement
-- T6: namespaces for the NetworkPolicy, agent and namespace for `delete-pod`, registry path (`projects/wlo` or `community`), name a deputy, decide who triggers updates
+- T6: namespaces for the NetworkPolicy, access to the `delete-pod` component, agent and namespace, registry path (`projects/wlo` or `community`), name a deputy, decide who triggers updates
 - Sync GitLab branch `v2` to the current state
 
 [repo]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/tree/v2

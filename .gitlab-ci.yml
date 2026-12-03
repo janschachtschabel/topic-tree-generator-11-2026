@@ -1,6 +1,6 @@
-# Lint, tests, chart checks, images and charts per branch and release, autodeployment to staging (Leitfaden Kap. 4,
-# Anhang B). Branch builds: image `:$CI_COMMIT_REF_SLUG`, chart `0.0.0-<slug>`. Tags vX.Y.Z (= pyproject version):
-# image and chart `X.Y.Z`. Never `latest`, never a commit SHA.
+# Lint, tests, chart checks, images and charts per branch and release (Leitfaden Kap. 4, Anhang B); autodeployment
+# to staging is prepared but commented out. Branch builds: image `:$CI_COMMIT_REF_SLUG`, chart `0.0.0-<slug>`.
+# Tags vX.Y.Z (= pyproject version): image and chart `X.Y.Z`. Never `latest`, never a commit SHA.
 stages:
   - test
   - build
@@ -21,15 +21,18 @@ variables:
   IMAGE: $DOCKER_REGISTRY/projects/wlo/$SERVICE
   CHART: deploy/helm/$SERVICE
 
-include:
-  # Deletes the pods after a branch build; Kubernetes pulls the new branch image again (pullPolicy Always).
-  # Agent and namespace as for the b-api until T6 names them for this service (Leitfaden Kap. 8).
-  - component: ${CI_SERVER_FQDN}/edu-sharing/ci-cd-components/kubernetes/delete-pod@main
-    inputs:
-      suffix: "-staging"
-      cluster-agent: "edu-sharing/k8s-cicd/k8s-agents:edu-sharing"
-      cluster-namespace: "b-api-staging"
-      pod-name: "^topic-tree-[0-9a-f]+-[0-9a-z]+$"
+# Autodeployment (Leitfaden Kap. 4) via the delete-pod component, disabled for now: this project has no access to
+# edu-sharing/ci-cd-components/kubernetes, and an include it cannot read makes the whole pipeline invalid (pipeline
+# #204396). Uncomment this block and the job `deploy-k8s-staging` at the end once T6 grants access and names agent
+# and namespace for this service.
+# include:
+#   # Deletes the pods after a branch build; Kubernetes pulls the new branch image again (pullPolicy Always).
+#   - component: ${CI_SERVER_FQDN}/edu-sharing/ci-cd-components/kubernetes/delete-pod@main
+#     inputs:
+#       suffix: "-staging"
+#       cluster-agent: "edu-sharing/k8s-cicd/k8s-agents:edu-sharing"
+#       cluster-namespace: "b-api-staging"
+#       pod-name: "^topic-tree-[0-9a-f]+-[0-9a-z]+$"
 
 .uv:
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
@@ -155,10 +158,10 @@ chart release:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
-# Job from the component (deploy-k8s + suffix): after a push to v2, by hand until T6 confirms agent and namespace.
-deploy-k8s-staging:
-  needs: ["image branch"]
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "v2"'
-      when: manual
-      allow_failure: true
+# Job from the component (deploy-k8s + suffix), see the include block at the top:
+# deploy-k8s-staging:
+#   needs: ["image branch"]
+#   rules:
+#     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "v2"'
+#       when: manual
+#       allow_failure: true

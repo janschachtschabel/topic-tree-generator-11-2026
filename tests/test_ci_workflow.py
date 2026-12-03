@@ -75,14 +75,15 @@ def test_images_carry_branch_slug_or_semver_but_never_latest() -> None:
     assert 'CHART_VERSION="0.0.0-$CI_COMMIT_REF_SLUG"' in chart_branch
 
 
-def test_gitlab_autodeploys_staging_with_delete_pod() -> None:
+def test_gitlab_pipeline_includes_nothing_the_project_cannot_read() -> None:
+    # Regression: pipeline #204396 on v2 was "yaml invalid" because the delete-pod component is not readable
+    # for this project. It stays prepared as a comment until T6 grants access and names agent and namespace.
     gitlab = _gitlab()
-    component = next(i for i in gitlab["include"] if "delete-pod" in i.get("component", ""))
-    assert component["inputs"]["pod-name"] == "^topic-tree-[0-9a-f]+-[0-9a-z]+$"
-    assert component["inputs"]["suffix"] == "-staging"
-    assert "deploy-k8s-staging" in gitlab
+    assert "include" not in gitlab and "deploy-k8s-staging" not in gitlab
+    text = GITLAB_CI.read_text(encoding="utf-8")
+    assert "#   - component: ${CI_SERVER_FQDN}/edu-sharing/ci-cd-components/kubernetes/delete-pod@main" in text
+    assert '#       pod-name: "^topic-tree-[0-9a-f]+-[0-9a-z]+$"' in text
     assert gitlab["workflow"]["auto_cancel"]["on_new_commit"] == "interruptible"
-    assert gitlab["image branch"].get("interruptible", True) and "interruptible" not in gitlab["deploy-k8s-staging"]
 
 
 def test_ci_fetches_the_common_lib_before_using_the_chart() -> None:

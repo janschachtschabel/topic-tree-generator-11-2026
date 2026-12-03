@@ -122,7 +122,10 @@ Test und Staging aktualisieren sich ohne `helm upgrade` (Leitfaden Kap. 4): Push
 `delete-pod`, Pod-Muster `^topic-tree-[0-9a-f]+-[0-9a-z]+$`) löscht die Pods → Kubernetes zieht wegen
 `global.image.pullPolicy: Always` das neue Image. Voraussetzung: das Release folgt dem Branch-Tag
 (`image.tag: <branch-slug>`). Agent und Namespace sind die der b-api (`…/k8s-agents:edu-sharing`, `b-api-staging`),
-bis T6 sie für den Dienst benennt; bis dahin startet der Job nach einem Push auf `v2` nur von Hand. Erstinstallation,
+bis T6 sie für den Dienst benennt. **Stand:** Include und Job sind in `.gitlab-ci.yml` auskommentiert, weil dieses
+Projekt die Komponente `edu-sharing/ci-cd-components/kubernetes` nicht lesen darf (sonst ist die ganze Pipeline
+ungültig). T6 muss den Zugriff freigeben; danach beide Blöcke einkommentieren. Der Job startet dann nach einem Push auf
+`v2` von Hand. Erstinstallation,
 Chart-Änderungen und Produktion laufen weiter über `helm upgrade` mit fester Version.
 
 ## Einrichtung in der b-api

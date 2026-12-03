@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Fixed
+- GitLab pipeline on `v2` was invalid (pipeline #204396): this project may not read the `delete-pod` component.
+  Include and job `deploy-k8s-staging` are commented out until T6 grants access and names agent and namespace.
+
 Changed (Entwicklerleitfaden 03.12.2026 and IT deployment rules of 02.12.2026)
 - Helm chart rebuilt on the edu-sharing Common Lib (`edu_sharing-community-common-lib` 1.x.x): names, labels, image
   prefix and the NetworkPolicy come from its helpers; values laid out like the b-api chart (`global.*`,
@@ -17,8 +21,8 @@ Changed (Entwicklerleitfaden 03.12.2026 and IT deployment rules of 02.12.2026)
   `http://bildungs-api:8080` (b-api in the same namespace). `TopicTreeDown` is rendered only with the ServiceMonitor.
 - NetworkPolicy is incoming only (b-api on the API port, Prometheus on the management port); egress rules are gone.
 - Images: branch builds carry the branch slug (GitHub `:main`, GitLab `:$CI_COMMIT_REF_SLUG`), releases `X.Y.Z`;
-  `latest` is no longer published. GitLab builds a chart `0.0.0-<slug>` per branch and includes `delete-pod` for
-  staging autodeployment (manual until T6 confirms agent and namespace). `docker-compose.yml` defaults to `:main`.
+  `latest` is no longer published. GitLab builds a chart `0.0.0-<slug>` per branch; `delete-pod` for staging
+  autodeployment is prepared (see Fixed). `docker-compose.yml` defaults to `:main`.
 - Docs: the b-api LLM cache applies only with `temperature: 0`, so identical requests are not served from it;
   `responseTimeout` of the proxy entry is idle time; success is always `200` (the proxy turns 2xx into 200).
 - Tests guard that the OpenAPI documents no 201/202/204 and that string error bodies of the b-api
