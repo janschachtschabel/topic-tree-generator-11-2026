@@ -143,6 +143,8 @@ config:
   refTimeoutSeconds: 20
   ## @param config.itemsInlineMax Maximum number of inline items per request
   itemsInlineMax: 500
+  ## @param config.maxInputNodes Maximum nodes in a caller-supplied tree (current_tree, folders); 422 above it (raise with maxTreeDepth 4)
+  maxInputNodes: 10000
   ## @param config.maxRequestBytes Maximum request body size in bytes (413 above it)
   maxRequestBytes: 33554432
   ## @param config.logLevel Log level

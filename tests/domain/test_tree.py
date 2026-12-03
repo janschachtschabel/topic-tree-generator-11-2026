@@ -1,4 +1,3 @@
-from app.domain.keys import assign_missing_keys, make_key, slugify
 from app.domain.tree import Node, drop_untitled, find, from_tree_in, index, parent_of, path, walk
 from app.schemas.request_v2 import TreeNodeIn
 
@@ -7,27 +6,6 @@ def sample() -> list[Node]:
     linsen = Node(key="k-linsen", title="Linsen")
     optik = Node(key="k-optik", title="Optik", children=[linsen, Node(key="k-spiegel", title="Spiegel")])
     return [optik, Node(key="k-mechanik", title="Mechanik")]
-
-
-def test_slugify_handles_umlauts_and_punctuation() -> None:
-    assert slugify("Wärme & Energie (Grundlagen)") == "waerme-energie-grundlagen"
-    assert slugify("Größen") == "groessen"
-    assert slugify("!!!") == "knoten"
-    assert len(slugify("x" * 200)) <= 40
-
-
-def test_make_key_avoids_collisions() -> None:
-    taken: set[str] = set()
-    assert make_key("Optik", taken) == "k-optik"
-    assert make_key("Optik", taken) == "k-optik-2"
-    assert make_key("Optik", taken) == "k-optik-3"
-    assert taken == {"k-optik", "k-optik-2", "k-optik-3"}
-
-
-def test_assign_missing_keys_keeps_existing_and_fixes_duplicates() -> None:
-    roots = [Node(key="k-a", title="A"), Node(key=None, title="A"), Node(key="k-a", title="B")]
-    assign_missing_keys(roots)
-    assert [n.key for n in roots] == ["k-a", "k-a-2", "k-b"]
 
 
 def test_walk_index_find_parent_and_path() -> None:

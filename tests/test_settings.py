@@ -27,6 +27,7 @@ def test_defaults_match_the_plan(monkeypatch: pytest.MonkeyPatch) -> None:
     assert (s.public_port, s.internal_port) == (8000, 9000)
     assert s.ref_allowed_hosts == []
     assert s.items_inline_max == 500
+    assert s.max_input_nodes == 10_000
     assert s.openai_api_key is None
 
 

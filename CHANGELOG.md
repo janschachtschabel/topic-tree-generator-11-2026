@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Security (audit of 2026-12-03 with Cloudflare's security-audit skill)
+- Key assignment was quadratic: many key-less nodes with the same title in `current_tree` or `folders` blocked a
+  worker's event loop before any LLM call (16,000 nodes: about 16 s CPU). `make_key` now keeps a suffix counter per
+  base during one pass; the keys are unchanged.
+- New `MAX_INPUT_NODES` (default 10,000, or the largest tree the shape caps allow; Helm `config.maxInputNodes`):
+  `current_tree` and `folders` with more nodes are rejected with 422 `INPUT_TOO_LARGE` before any processing.
+- Feedback `add` changes use the same suffix counter.
+
 ## 3.0.0 (2026-12-03)
 
 Version numbering: GitHub and GitLab number their releases separately, and not every GitHub release goes to GitLab.
