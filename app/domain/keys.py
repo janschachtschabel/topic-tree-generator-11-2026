@@ -18,10 +18,12 @@ def slugify(title: str) -> str:
 
 
 def make_key(title: str, taken: set[str], next_suffix: dict[str, int] | None = None) -> str:
-    """`next_suffix` (base -> next number to try) keeps repeated calls linear when many titles share one slug."""
+    """`next_suffix` maps a base to the next suffix not tried yet; sharing one dict across calls keeps them linear
+    when many titles share a slug. Keys are the same with or without it."""
     base = f"k-{slugify(title)}"
-    n = next_suffix.get(base, 2) if next_suffix is not None else 2
-    key = base if n == 2 else f"{base}-{n}"
+    tried = next_suffix.get(base) if next_suffix is not None else None
+    key = base if tried is None else f"{base}-{tried}"
+    n = 2 if tried is None else tried + 1
     while key in taken:
         key, n = f"{base}-{n}", n + 1
     if next_suffix is not None:

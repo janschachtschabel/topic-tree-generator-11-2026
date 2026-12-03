@@ -71,7 +71,8 @@ class Settings(BaseSettings):
     ref_timeout_seconds: float = Field(20, gt=0)
     items_inline_max: int = Field(500, ge=1)
     # Nodes of a caller-supplied tree (current_tree, folders), counted before any work on them.
-    max_input_nodes: int = Field(10_000, ge=1)
+    # Default: 10,000, or more when the shape caps allow larger generated trees (an answer must be refinable).
+    max_input_nodes: int | None = Field(None, ge=1)  # always an int after validation
     # Upper bound for one request body (413 above it); generous enough for a large inline curriculum.
     max_request_bytes: int = Field(32 * 1024 * 1024, ge=1024)
 
@@ -151,6 +152,13 @@ class Settings(BaseSettings):
     def _distinct_ports(self) -> Self:
         if self.public_port == self.internal_port:
             raise ValueError(f"PUBLIC_PORT and INTERNAL_PORT must differ (both are {self.public_port})")
+        return self
+
+    @model_validator(mode="after")
+    def _default_input_nodes(self) -> Self:
+        if self.max_input_nodes is None:
+            largest = sum(self.max_nodes_per_level**level for level in range(1, self.max_tree_depth + 1))
+            self.max_input_nodes = max(10_000, largest)
         return self
 
     @property

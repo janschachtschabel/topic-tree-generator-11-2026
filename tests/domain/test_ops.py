@@ -205,3 +205,18 @@ def test_describe_on_locked_or_unknown_node_is_rejected() -> None:
     _, result = run([ch(op="describe", key="k-linsen"), ch(op="describe", key="k-nix")], locked={"k-optik"})
     assert result.applied == []
     assert [w.code for w in result.rejected] == ["CHANGE_REJECTED", "CHANGE_REJECTED"]
+
+
+def test_many_adds_with_one_title_probe_keys_linearly() -> None:
+    from app.domain.keys import assign_missing_keys
+    from tests.domain.test_keys import CountingSet
+
+    roots = [Node(key=None, title="a") for _ in range(2000)]
+    assign_missing_keys(roots)
+    CountingSet.probes = 0
+    taken = CountingSet()
+    result = apply_changes(
+        roots, [ch(op="add", parent=None, title="a") for _ in range(200)], set(), ChangeSource.feedback_changes, taken
+    )
+    assert [r.key for r in result.applied][:2] == ["k-a-2001", "k-a-2002"]
+    assert CountingSet.probes < 2 * 2200

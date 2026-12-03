@@ -54,6 +54,7 @@ class _Applier:
         self.source = source
         self.taken = taken
         self.taken.update(index(roots))
+        self.next_suffix: dict[str, int] = {}
         self.result = ApplyResult()
 
     def node(self, key: str | None, editable: bool = True) -> Node:
@@ -88,7 +89,7 @@ class _Applier:
     def add(self, change: Change) -> None:
         parent = self._resolve_parent(change.parent) if change.parent else None
         new = Node(
-            key=make_key(change.title, self.taken),
+            key=make_key(change.title, self.taken, self.next_suffix),
             title=change.title,
             status=NodeStatus.new,
             origin=Origin(type=OriginType.feedback),
