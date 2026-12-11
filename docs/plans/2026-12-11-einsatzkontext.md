@@ -125,12 +125,17 @@ gilt nicht als geänderter Rahmen.
 
 # Folgearbeiten
 
+Erledigt (11.12.2026, nach diesem Plan):
+- [x] Helm: `config.presets` als eingehängte ConfigMap (ersetzt die mitgelieferten), `config.autoMetadataDefaultVocab`.
+- [x] `GET /v2/presets` listet die Presets mit `id`, `name`, `description` und ihren Werten.
+- [x] Vergleichslauf ohne Kontext, Grundschule, Hochschule, Organisation:
+      [`docs/measurements/2026-12-11-einsatzkontext-vergleich.md`](../measurements/2026-12-11-einsatzkontext-vergleich.md).
+- [x] Commits je Aufgabe.
+
+Offen:
+- Vergleichslauf mit der Produktionsroute wiederholen (auf Staging nur `gpt-4o-mini` erreichbar).
 - Gleiches Kontextformat in compendious-text-generator (Prompts „für Lehrkräfte“) und contentjudge (`context` noch
   experimentell).
 - Bezeichnungen aus Kunden-Vokabularen abrufen (SKOS, nur von freigegebenen Hosts), statt sie mitzuschicken.
-- Helm: Presets als ConfigMap unter `PRESETS_DIR` einhängen.
 - Test-UI: Preset-Auswahl.
-- Endpunkt, der die verfügbaren Presets mit Name und Beschreibung auflistet (für die Plattform).
-- Vergleichslauf: dieselben Themen ohne Kontext, mit Grundschule und mit Hochschule, um zu messen, wie stark der
-  Kontext die Bäume ändert und ob der neutrale Standard trägt.
-- Commits: Die Aufgaben sind umgesetzt, aber noch nicht committet (auf Wunsch je Aufgabe ein Commit).
+- Die b-api muss `GET /v2/presets` für Plattform-Aufrufer weiterreichen.
