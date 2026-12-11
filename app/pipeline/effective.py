@@ -70,7 +70,8 @@ def recommended_shape(req: TopicTreeRequestV2, settings: Settings | None = None,
     max_width = settings.max_nodes_per_level if settings else 20
 
     base = _NEUTRAL_SHAPE
-    if preset is not None and preset.shape is not None:
+    # A preset's shape describes trees the service designs; documents, folders and contents bring their own structure.
+    if preset is not None and preset.shape is not None and not has_structure_inputs(req):
         base = base.model_copy(update={name: getattr(preset.shape, name) for name in preset.shape.model_fields_set})
     depth = base.depth
     main_lo, main_hi = base.main_topics.min, base.main_topics.max
@@ -156,11 +157,11 @@ def _with_preset(req: TopicTreeRequestV2, merged: TopicTreeRequestV2, preset: Pr
     }
     frame_updates["labels"] = {**preset.frame.labels, **merged.frame.labels}
     hints_sent = req.hints.model_fields_set if "hints" in req.model_fields_set else set()
-    hint_updates = {
-        name: value
-        for name in ("context", "order")
-        if (value := getattr(preset.hints, name)) and getattr(merged.hints, name) is None and name not in hints_sent
-    }
+    hint_updates = {}
+    context = preset.hints.context
+    if context and merged.hints.context is None and "context" not in hints_sent:
+        hint_updates["context"] = context
+    # The preset's order is not written into hints.order: that field is what the caller asked for (see preset_order).
     return merged.model_copy(
         update={
             "frame": merged.frame.model_copy(update=frame_updates),
@@ -173,6 +174,17 @@ def _preset(name: str | None, settings: Settings | None) -> Preset | None:
     """The named preset; an unknown name was rejected for a sent preset, and an inherited one that is gone no longer
     matters (its values are in the recorded generation)."""
     return presets_in(settings.presets_dir if settings else None).get(name) if name else None
+
+
+def preset_order(req: TopicTreeRequestV2, settings: Settings | None = None) -> str | None:
+    """The preset's order principle, when the request (or the inherited generation) names none of its own.
+
+    It stays out of `hints.order` so that the caller's order alone counts as a binding one: for a tree the service
+    designs it binds, for documents, folders and contents it is only a recommendation (see the context block)."""
+    if req.hints.order:
+        return None
+    preset = _preset(req.preset, settings)
+    return preset.hints.order if preset is not None else None
 
 
 def effective_request(req: TopicTreeRequestV2, settings: Settings | None = None) -> TopicTreeRequestV2:

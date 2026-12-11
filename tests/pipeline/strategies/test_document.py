@@ -391,3 +391,16 @@ async def test_structure_items_without_text_and_folders_reach_the_outline_step()
     assert "- Themenliste Schulcurriculum" in prompt
     assert "Ordnerstruktur des Nutzers" in prompt and "- Neuer Ordner (2) (1 Dateien)" in prompt
     assert "Lehrplan" not in prompt.split("## Ergänzende Eingaben")[1].split("###")[0]
+
+
+async def test_a_preset_does_not_override_the_order_or_depth_of_the_document() -> None:
+    llm = FakeLLM({"map_outline": MAPPING, "describe_nodes": describe})
+    context = RunContext(llm=llm, settings=Settings(_env_file=None), deadline=time.monotonic() + 60)
+    data = {"mode": "create", "use_case": "document", "items": [doc()], "preset": "organisation"}
+    resp = await orchestrator.run(TopicTreeRequestV2.model_validate(data), context)
+    prompt = llm.prompts("map_outline")[0]
+    assert "Empfehlung des Einsatzkontexts" in prompt and "Ordnungsprinzip (Vorgabe" not in prompt
+    assert "höchstens 3 Ebenen" in prompt
+    structure = resp.metadata.generation.structure
+    assert (structure.order, structure.source) == ("Themenfelder", "input")
+    assert resp.metadata.generation.hints.order is None

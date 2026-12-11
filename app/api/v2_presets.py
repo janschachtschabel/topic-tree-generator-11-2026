@@ -46,8 +46,9 @@ def _out(preset_id: str, preset: Preset) -> dict[str, Any]:
     "/v2/presets",
     summary="Einsatzkontexte auflisten",
     description="Die benannten Einsatzkontexte des Dienstes (`PRESETS_DIR`). Ihre `id` wählt einer im Feld `preset` "
-    "von POST /v2/topic-tree; das Preset füllt dann `frame`, `hints.context`, `hints.order` und die empfohlene "
-    "Form, soweit die Anfrage sie nicht selbst setzt. Zugang wie bei POST /v2/topic-tree.",
+    "von POST /v2/topic-tree; das Preset füllt dann `frame`, `hints.context`, das Ordnungsprinzip und die "
+    "empfohlene Form, soweit die Anfrage sie nicht selbst setzt (bei Eingaben mit eigener Struktur: Tiefe aus der "
+    "Eingabe, Ordnungsprinzip nur als Empfehlung). Zugang wie bei POST /v2/topic-tree.",
     tags=["Themenbaum v2"],
     response_class=JSONResponse,
     responses={

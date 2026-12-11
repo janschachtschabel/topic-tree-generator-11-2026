@@ -24,7 +24,7 @@ field descriptions exactly as the API publishes them in `/openapi.json`, which a
 | `items_ref` | string or null (min. length 1, max. length 2083) |  | – | HTTPS-Adresse einer JSON-Liste von items; nur von Hosts in REF_ALLOWED_HOSTS |
 | `current_tree` | [`CurrentTree`](#currenttree) or null |  | – | Früheres Ergebnis (mode refine) |
 | `feedback` | [`Feedback`](#feedback) or null |  | – | Rückmeldung zum current_tree (mode refine) |
-| `preset` | string or null |  | – | Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, hints.order und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt |
+| `preset` | string or null |  | – | Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, das Ordnungsprinzip und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt. Bei Eingaben mit eigener Struktur bestimmen diese die Tiefe, und das Ordnungsprinzip ist nur eine Empfehlung |
 | `frame` | [`Frame`](#frame) |  |  | Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest. |
 | `shape` | [`Shape`](#shape) |  |  | Form des Baums: Tiefe und Breite |
 | `hints` | [`Hints`](#hints) |  |  | Inhaltliche Hinweise |
@@ -435,7 +435,7 @@ Free keys; values: list of string.
 |---|---|---|---|---|
 | `order` | string | yes |  | Ordnungsprinzip des Baums |
 | `levels` | list of string |  |  | Bedeutung der Ebenen, von oben nach unten |
-| `source` | `hint` \| `detected` \| `input` | yes |  | Herkunft der Ordnung: hint (aus hints.order), detected (erkannt) oder input (aus der Eingabe) |
+| `source` | `hint` \| `preset` \| `detected` \| `input` | yes |  | Herkunft der Ordnung: hint (aus hints.order), preset (aus dem Einsatzkontext), detected (erkannt) oder input (aus der Eingabe) |
 
 ### Unassigned (Response)
 

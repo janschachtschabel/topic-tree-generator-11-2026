@@ -1,6 +1,6 @@
 """Tests for target-group-recommended default shapes and operator cap clamping."""
 
-from app.pipeline.effective import effective_request, explicit_shape
+from app.pipeline.effective import effective_request, explicit_shape, preset_order
 from app.schemas.request_v2 import TopicTreeRequestV2
 from app.settings import Settings
 
@@ -49,9 +49,8 @@ def test_sent_values_win_over_the_preset() -> None:
     assert eff.frame.educational_context_uri == [sek1]
     assert eff.hints.context == "Projektwoche"
     assert eff.shape.depth == 3
-    # Unsent fields still come from the preset: its width, its order.
+    # Unsent fields still come from the preset: its width.
     assert (eff.shape.main_topics.min, eff.shape.main_topics.max) == (5, 12)
-    assert eff.hints.order is not None
 
 
 def test_a_sent_empty_list_keeps_the_preset_value_out() -> None:
@@ -226,3 +225,22 @@ def test_labels_sent_alone_rename_values_of_the_inherited_frame() -> None:
     eff = effective_request(_refine({"frame": recorded}, frame={"labels": {stage: "Vorschulgruppe"}}))
     assert eff.frame.educational_context_uri == [stage]
     assert eff.frame.labels == {stage: "Vorschulgruppe"}
+
+
+def test_the_preset_order_stays_out_of_hints_and_yields_to_the_callers_order() -> None:
+    data = {"mode": "create", "use_case": "topic", "topic": "Datenschutz", "preset": "organisation"}
+    eff = effective_request(_req(data))
+    assert eff.hints.order is None  # hints.order is what the caller asked for, nothing else
+    assert preset_order(eff) == "Aufgaben, Prozesse oder Anwendungsfelder, darunter Themen"
+    own = effective_request(_req({**data, "hints": {"order": "chronologisch"}}))
+    assert preset_order(own) is None
+
+
+def test_structure_inputs_keep_their_depth_instead_of_the_presets() -> None:
+    document = {"id": "d1", "use": ["structure"], "fulltext": {"format": "markdown", "text": "# A\n## B\n### C"}}
+    data = {"mode": "create", "use_case": "document", "items": [document], "preset": "elementarbereich"}
+    eff = effective_request(_req(data), Settings(_env_file=None))
+    assert eff.shape.depth == 3  # the neutral default, not the preset's 2 levels
+    assert eff.frame.educational_context_uri == [_KITA]  # frame and purpose still come from the preset
+    sent = effective_request(_req({**data, "shape": {"depth": 2}}), Settings(_env_file=None))
+    assert sent.shape.depth == 2  # the caller's own depth always wins

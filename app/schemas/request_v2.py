@@ -251,7 +251,8 @@ class TopicTreeRequestV2(RequestModel):
         None,
         pattern=PRESET_NAME_PATTERN,
         description="Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt "
-        "frame, hints.context, hints.order und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt",
+        "frame, hints.context, das Ordnungsprinzip und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt. "
+        "Bei Eingaben mit eigener Struktur bestimmen diese die Tiefe, und das Ordnungsprinzip ist nur eine Empfehlung",
     )
     frame: Frame = Field(
         default_factory=Frame,

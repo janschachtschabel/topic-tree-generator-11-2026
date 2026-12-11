@@ -24,7 +24,7 @@ from app.domain.tree import Node, drop_untitled, from_tree_in, index, walk
 from app.errors import ApiError
 from app.llm.client import LLMStepError
 from app.pipeline.context_block import build_context_block
-from app.pipeline.effective import effective_request, explicit_shape, has_structure_inputs
+from app.pipeline.effective import effective_request, explicit_shape, has_structure_inputs, preset_order
 from app.pipeline.finalize import FinalizeInput, finalize
 from app.pipeline.input_checks import check_request
 from app.pipeline.inputs.refs import resolve_refs
@@ -218,7 +218,8 @@ async def run(
         strategy = (strategies if strategies is not None else STRATEGIES).get(req.use_case)
     if strategy is None:
         raise ApiError(501, "NOT_IMPLEMENTED", f"use_case '{req.use_case}' ist noch nicht umgesetzt.")
-    rc.context, unknown = build_context_block(req, explicit=rc.explicit_shape)
+    rc.preset_order = preset_order(req, rc.settings)
+    rc.context, unknown = build_context_block(req, explicit=rc.explicit_shape, preset_order=rc.preset_order)
     for uri in unknown:
         rc.warn("VOCAB_UNKNOWN", f"Unbekannter Vokabularwert: {uri}", step="context")
     try:

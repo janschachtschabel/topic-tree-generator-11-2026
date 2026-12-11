@@ -60,9 +60,16 @@ class PlanResult:
     description: str
 
 
-def _order_instruction(req: TopicTreeRequestV2) -> str:
+def _order_instruction(req: TopicTreeRequestV2, rc: RunContext, *, has_inputs: bool) -> str:
     if req.hints.order:
         return f"Nutze das vorgegebene Ordnungsprinzip „{req.hints.order}“ für die oberste Ebene."
+    if rc.preset_order and not has_inputs:
+        return f"Nutze das Ordnungsprinzip des Einsatzkontexts „{rc.preset_order}“ für die oberste Ebene."
+    if rc.preset_order:
+        return (
+            f"Es ist keines vorgegeben. Der Einsatzkontext empfiehlt „{rc.preset_order}“, sofern die ergänzenden "
+            "Eingaben keine eigene Ordnung mitbringen."
+        )
     return "Es ist keines vorgegeben. Wähle es nach den Regeln für Ordnungsprinzipien im Systemprompt."
 
 
@@ -187,7 +194,7 @@ async def plan_structure(
         STEP,
         context=context,
         inputs=inputs_block,
-        order_instruction=_order_instruction(req),
+        order_instruction=_order_instruction(req, rc, has_inputs=has_inputs),
         main_instruction=" ".join(
             [_main_instruction(req, rc, has_inputs=has_inputs), *(_EXTRA_SCOPE[e] for e in req.shape.extra_topics)]
         ),
@@ -213,9 +220,10 @@ async def plan_structure(
     if cut.width:
         rc.warn("SHAPE_WIDTH", f"Unterthemen auf höchstens {shape.children.max} je Knoten gekürzt.", step=STEP)
 
+    preset_binds = bool(rc.preset_order) and not req.hints.order and not has_inputs
     structure = StructureInfo(
-        order=req.hints.order or plan.order,
+        order=req.hints.order or (rc.preset_order if preset_binds else None) or plan.order,
         levels=plan.levels[: shape.depth],
-        source="hint" if req.hints.order else "detected",
+        source="hint" if req.hints.order else "preset" if preset_binds else "detected",
     )
     return PlanResult(roots=roots, structure=structure, description=plan.description)

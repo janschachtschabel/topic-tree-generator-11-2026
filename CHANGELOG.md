@@ -11,7 +11,9 @@ Added
   over the bundled OEH labels, reach the prompts, `metadata.vocab_labels` and `target_audience`, and are inherited on
   refine; labels sent alone on refine rename values of the inherited frame.
 - `preset`: named deployment contexts (`PRESETS_DIR`, one `<name>.json` each) that fill `frame`, `hints.context`,
-  `hints.order` and the recommended shape where the request does not set them. Bundled: `schule`,
+  the order principle and the recommended shape where the request does not set them. Inputs with their own structure
+  (`document`, `folders`, `contents`) keep their depth, and there the preset's order is only a recommendation; it
+  never lands in `hints.order`. `structure.source` gains the value `preset`. Bundled: `schule`,
   `elementarbereich`, `erwachsenenbildung`, `organisation`, `redaktion`. Unknown name: 422 `PRESET_UNKNOWN`; a broken
   preset file stops the start. `metadata.generation.preset` records the preset.
 - `GET /v2/presets`: lists the presets with `id`, `name`, `description` and the values they set (access as for

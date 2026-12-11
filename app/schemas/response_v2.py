@@ -87,8 +87,9 @@ class ServiceWarning(_Out):
 class StructureInfo(_Out):
     order: str = Field(description="Ordnungsprinzip des Baums")
     levels: list[str] = Field(default_factory=list, description="Bedeutung der Ebenen, von oben nach unten")
-    source: Literal["hint", "detected", "input"] = Field(
-        description="Herkunft der Ordnung: hint (aus hints.order), detected (erkannt) oder input (aus der Eingabe)"
+    source: Literal["hint", "preset", "detected", "input"] = Field(
+        description="Herkunft der Ordnung: hint (aus hints.order), preset (aus dem Einsatzkontext), detected "
+        "(erkannt) oder input (aus der Eingabe)"
     )
 
 

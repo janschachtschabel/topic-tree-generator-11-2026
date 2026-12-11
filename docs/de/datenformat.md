@@ -23,7 +23,7 @@ Spalten: **Pflicht** = muss gesendet werden; **Standard** = Wert, wenn das Feld 
 | `items_ref` | Text oder null (min. Länge 1, max. Länge 2083) |  | – | HTTPS-Adresse einer JSON-Liste von items; nur von Hosts in REF_ALLOWED_HOSTS |
 | `current_tree` | [`CurrentTree`](#currenttree) oder null |  | – | Früheres Ergebnis (mode refine) |
 | `feedback` | [`Feedback`](#feedback) oder null |  | – | Rückmeldung zum current_tree (mode refine) |
-| `preset` | Text oder null |  | – | Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, hints.order und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt |
+| `preset` | Text oder null |  | – | Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, das Ordnungsprinzip und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt. Bei Eingaben mit eigener Struktur bestimmen diese die Tiefe, und das Ordnungsprinzip ist nur eine Empfehlung |
 | `frame` | [`Frame`](#frame) |  |  | Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest. |
 | `shape` | [`Shape`](#shape) |  |  | Form des Baums: Tiefe und Breite |
 | `hints` | [`Hints`](#hints) |  |  | Inhaltliche Hinweise |
@@ -434,7 +434,7 @@ Freie Schlüssel; Werte: Liste von Text.
 |---|---|---|---|---|
 | `order` | Text | ja |  | Ordnungsprinzip des Baums |
 | `levels` | Liste von Text |  |  | Bedeutung der Ebenen, von oben nach unten |
-| `source` | `hint` \| `detected` \| `input` | ja |  | Herkunft der Ordnung: hint (aus hints.order), detected (erkannt) oder input (aus der Eingabe) |
+| `source` | `hint` \| `preset` \| `detected` \| `input` | ja |  | Herkunft der Ordnung: hint (aus hints.order), preset (aus dem Einsatzkontext), detected (erkannt) oder input (aus der Eingabe) |
 
 ### Unassigned (Antwort)
 

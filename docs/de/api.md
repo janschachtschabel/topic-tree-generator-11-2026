@@ -121,8 +121,11 @@ geben drei Wege vor, die sich kombinieren lassen:
 - **`frame.labels`** (`{URI: Bezeichnung}`) benennt URIs aus eigenen Vokabularen, die der Dienst nicht mitbringt. Eine
   mitgeschickte Bezeichnung geht dem OEH-Vokabular vor; eine URI ohne Bezeichnung meldet `VOCAB_UNKNOWN`.
 - **`preset`** wählt einen benannten Einsatzkontext des Dienstes (Dateien in `PRESETS_DIR`). Er füllt `frame`,
-  `hints.context`, `hints.order` und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt; ein gesendetes
-  Feld zählt auch dann, wenn es leer ist. Mitgeliefert: `schule`, `elementarbereich` (2 Ebenen, 5–10 Hauptthemen),
+  `hints.context`, das Ordnungsprinzip und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt; ein
+  gesendetes Feld zählt auch dann, wenn es leer ist. Vorgaben des Aufrufers gehen immer vor. Bringen die Eingaben
+  eine eigene Struktur mit (`document`, `folders`, `contents` oder `topic` mit Struktur-Einträgen), bestimmen sie die
+  Tiefe, und das Ordnungsprinzip des Presets ist dort nur eine Empfehlung; es steht nie in `hints.order`, und
+  `metadata.generation.structure.source` ist `preset`, wenn es einen selbst entworfenen Baum geordnet hat. Mitgeliefert: `schule`, `elementarbereich` (2 Ebenen, 5–10 Hauptthemen),
   `erwachsenenbildung`, `organisation`, `redaktion` (je 2 Ebenen, 5–12). Ein unbekannter Name ergibt 422
   `PRESET_UNKNOWN` mit den bekannten Namen in `details.known`.
 

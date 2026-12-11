@@ -121,8 +121,11 @@ and they combine:
 - **`frame.labels`** (`{URI: label}`) names URIs from own vocabularies the service does not bundle. A label sent
   along wins over the OEH vocabulary; a URI without a label reports `VOCAB_UNKNOWN`.
 - **`preset`** picks a named deployment context of the service (files in `PRESETS_DIR`). It fills `frame`,
-  `hints.context`, `hints.order` and the recommended shape where the request does not set them itself; a sent field
-  counts even when empty. Bundled: `schule`, `elementarbereich` (2 levels, 5–10 main topics), `erwachsenenbildung`,
+  `hints.context`, the order principle and the recommended shape where the request does not set them itself; a sent
+  field counts even when empty. The caller's settings always win. When the inputs bring their own structure
+  (`document`, `folders`, `contents`, or `topic` with structure items), they decide the depth and the preset's order
+  principle is only a recommendation there; it never appears in `hints.order`, and
+  `metadata.generation.structure.source` is `preset` when it ordered a tree the service designed. Bundled: `schule`, `elementarbereich` (2 levels, 5–10 main topics), `erwachsenenbildung`,
   `organisation`, `redaktion` (2 levels, 5–12 each). An unknown name gives 422 `PRESET_UNKNOWN` with the known names
   in `details.known`.
 

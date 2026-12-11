@@ -107,3 +107,23 @@ def test_a_given_level_audience_or_purpose_drops_the_not_given_line() -> None:
         data = {"mode": "create", "use_case": "topic", "topic": "Optik", "frame": frame, "hints": hints}
         block, _ = build_context_block(req(data))
         assert "nicht angegeben" not in block
+
+
+def test_a_preset_order_binds_a_designed_tree_but_only_recommends_for_inputs() -> None:
+    order = "Aufgaben und Prozesse"
+    topic = req({"mode": "create", "use_case": "topic", "topic": "Datenschutz"})
+    block, _ = build_context_block(topic, preset_order=order)
+    assert f"Ordnungsprinzip (Vorgabe des Einsatzkontexts): {order}" in block
+    data = copy.deepcopy(ex.DOCUMENT)
+    data.get("hints", {}).pop("order", None)  # the fixture brings its own order, which would win
+    document, _ = build_context_block(req(data), preset_order=order)
+    assert "Ordnungsprinzip: keine Vorgabe" in document
+    assert f"Empfehlung des Einsatzkontexts: {order}" in document
+    assert "nur wenn die Eingaben keine eigene Ordnung mitbringen" in document
+
+
+def test_the_callers_order_wins_over_the_preset_order() -> None:
+    data = {**copy.deepcopy(ex.DOCUMENT), "hints": {"order": "chronologisch"}}
+    block, _ = build_context_block(req(data), preset_order="Aufgaben und Prozesse")
+    assert "Ordnungsprinzip (Vorgabe): chronologisch" in block
+    assert "Aufgaben und Prozesse" not in block

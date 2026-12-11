@@ -950,9 +950,10 @@
           "type": "array"
         },
         "source": {
-          "description": "Herkunft der Ordnung: hint (aus hints.order), detected (erkannt) oder input (aus der Eingabe)",
+          "description": "Herkunft der Ordnung: hint (aus hints.order), preset (aus dem Einsatzkontext), detected (erkannt) oder input (aus der Eingabe)",
           "enum": [
             "hint",
+            "preset",
             "detected",
             "input"
           ],

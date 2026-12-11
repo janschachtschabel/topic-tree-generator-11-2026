@@ -38,6 +38,7 @@ class RunContext:
     mode: Literal["bapi", "standalone"] = "standalone"
     explicit_shape: ExplicitShape = field(default_factory=lambda: ExplicitShape(True, True, True))
     shape_sent: bool = True  # the caller sent `shape` in this request (not inherited from generation)
+    preset_order: str | None = None  # the preset's order principle when the request names none (effective.preset_order)
     warnings: list[ServiceWarning] = field(default_factory=list)
 
     def remaining(self) -> float:
