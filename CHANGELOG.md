@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+Deployment context instead of a built-in school default (plan `docs/plans/2026-12-11-einsatzkontext.md`): the service
+can serve platforms outside school (university, vocational and adult education, companies, administrations,
+editorial teams) without code changes.
+
+Added
+- `frame.labels` (`{URI: label}`): labels for vocabulary URIs, e.g. from a customer's own SKOS vocabulary. They win
+  over the bundled OEH labels, reach the prompts, `metadata.vocab_labels` and `target_audience`, and are inherited on
+  refine; labels sent alone on refine rename values of the inherited frame.
+- `preset`: named deployment contexts (`PRESETS_DIR`, one `<name>.json` each) that fill `frame`, `hints.context`,
+  `hints.order` and the recommended shape where the request does not set them. Bundled: `schule`,
+  `elementarbereich`, `erwachsenenbildung`, `organisation`, `redaktion`. Unknown name: 422 `PRESET_UNKNOWN`; a broken
+  preset file stops the start. `metadata.generation.preset` records the preset.
+- `AUTO_METADATA_DEFAULT_VOCAB` (`oeh` | `none`): whether `options.auto_metadata` offers the bundled OEH vocabulary
+  for empty frame fields.
+
+Changed
+- No default audience: without education level, audience and purpose the request context says so and the system
+  prompt asks for general, level-neutral wording (no "Lehrende und Lernende" any more). `metadata.target_audience` is
+  empty instead of "Lehrkräfte" when `frame` names no audience.
+- The recommended shape no longer guesses from words in URIs or `hints.context` ("elementarbereich", "kita",
+  "unternehmen", …): without `shape` it comes from the preset, else the neutral default (3 levels, 5–15 main
+  topics, 3–8 children). Callers that relied on the Kita or organisation shapes send `preset`.
+- `frame` is optional (default empty); a refine without `frame` inherits it like one with an empty `frame`.
+- `options.auto_metadata` accepts candidates and item values from caller vocabularies (multi-valued `frame` with
+  `frame.labels`) instead of dropping URIs the bundled snapshot does not know.
+
+The frozen v1 endpoints are unchanged (E7).
+
 ## 3.0.1 (2026-12-03)
 
 GitLab `0.5.1` is built from this version.

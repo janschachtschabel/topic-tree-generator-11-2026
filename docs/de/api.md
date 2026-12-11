@@ -110,12 +110,49 @@ Fehlt `use`, gilt der Standard des Use Case: `["structure", "content"]` bei `con
 Strukturdokument mit Volltext darf zugleich Inhalt sein (`["structure", "content"]`): Es liefert die Gliederung und
 wird anschließend selbst einem Knoten zugeordnet. Einträge mit `[]` erscheinen nicht in `unassigned`.
 
+## Einsatzkontext (`preset`, `frame`, `frame.labels`)
+
+Der Dienst nimmt keine Bildungsstufe und keine Zielgruppe an. Fehlen sie in der Anfrage, formuliert er allgemein
+verständlich und legt sich auch nicht auf die Schule fest; `metadata.target_audience` bleibt dann leer. Den Kontext
+geben drei Wege vor, die sich kombinieren lassen:
+
+- **`frame`** mit Vokabular-URIs (Fach, Bildungsstufe, Zielgruppe). Sie landen in den Knoten-Metadaten und als
+  Bezeichnung im Anfragekontext der Prompts.
+- **`frame.labels`** (`{URI: Bezeichnung}`) benennt URIs aus eigenen Vokabularen, die der Dienst nicht mitbringt. Eine
+  mitgeschickte Bezeichnung geht dem OEH-Vokabular vor; eine URI ohne Bezeichnung meldet `VOCAB_UNKNOWN`.
+- **`preset`** wählt einen benannten Einsatzkontext des Dienstes (Dateien in `PRESETS_DIR`). Er füllt `frame`,
+  `hints.context`, `hints.order` und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt; ein gesendetes
+  Feld zählt auch dann, wenn es leer ist. Mitgeliefert: `schule`, `elementarbereich` (2 Ebenen, 5–10 Hauptthemen),
+  `erwachsenenbildung`, `organisation`, `redaktion` (je 2 Ebenen, 5–12). Ein unbekannter Name ergibt 422
+  `PRESET_UNKNOWN` mit den bekannten Namen in `details.known`.
+
+Vorrang: gesendeter Wert > geerbter Wert aus `current_tree.generation` (refine) > Preset > neutraler Standard
+(3 Ebenen, 5–15 Hauptthemen, 3–8 Unterthemen). `metadata.generation.preset` hält fest, aus welchem Preset ein Baum
+stammt.
+
+```json
+{"mode": "create", "use_case": "topic", "topic": "Wundversorgung", "preset": "erwachsenenbildung",
+ "frame": {"intended_end_user_role_uri": ["https://vocab.kunde.example/rollen/pflegefachkraft"],
+           "labels": {"https://vocab.kunde.example/rollen/pflegefachkraft": "Pflegefachkräfte"}}}
+```
+
+Ein eigenes Preset ist eine JSON-Datei `<name>.json` (Name: Kleinbuchstaben, Ziffern, `-`, `_`) mit `name`,
+optional `description`, `frame`, `hints` (nur `context`, `order`) und `shape`:
+
+```json
+{"name": "Pflege – Fortbildung", "frame": {"educational_context_uri": ["https://vocab.kunde.example/stufen/fortbildung"],
+ "labels": {"https://vocab.kunde.example/stufen/fortbildung": "Fortbildung Pflege"}},
+ "hints": {"context": "Fortbildung für Pflegekräfte im Krankenhaus"}, "shape": {"depth": 2}}
+```
+
 ## Automatische Knoten-Metadaten (`options.auto_metadata`)
 
 Ist `options.auto_metadata: true` gesetzt und ein Feld im `frame` leer oder mehrwertig (z. B. fächerübergreifendes
 Thema), verengt der Dienst `ccm:taxonid`, `ccm:educationalcontext` und `ccm:educationalintendedenduserrole` je Knoten
 zunächst deterministisch aus zugeordneten Inhalten und klassifiziert verbleibende Knoten über exakte deutsche
-Vokabular-Bezeichnungen, die deterministisch auf kanonische SkoHub-URIs abgebildet werden.
+Vokabular-Bezeichnungen, die deterministisch auf kanonische SkoHub-URIs abgebildet werden. Ein mehrwertiges Feld ist
+seine eigene Kandidatenliste, auch mit URIs aus eigenen Vokabularen (Bezeichnungen aus `frame.labels`); für ein leeres
+Feld bietet der Dienst das mitgelieferte OEH-Vokabular an, außer bei `AUTO_METADATA_DEFAULT_VOCAB=none`.
 
 ## Nächster Durchlauf
 

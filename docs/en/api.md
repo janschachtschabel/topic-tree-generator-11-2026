@@ -110,12 +110,48 @@ If `use` is missing, the use case default applies: `["structure", "content"]` fo
 A structure document with full text may also be content (`["structure", "content"]`): it provides the outline and is
 then assigned to a node itself. Entries with `[]` do not appear in `unassigned`.
 
+## Deployment context (`preset`, `frame`, `frame.labels`)
+
+The service assumes no education level and no audience. Without them in the request it writes for a general
+readership and does not default to school; `metadata.target_audience` then stays empty. Three ways set the context,
+and they combine:
+
+- **`frame`** with vocabulary URIs (subject, education level, audience). They go into the node metadata and, as
+  labels, into the request context of the prompts.
+- **`frame.labels`** (`{URI: label}`) names URIs from own vocabularies the service does not bundle. A label sent
+  along wins over the OEH vocabulary; a URI without a label reports `VOCAB_UNKNOWN`.
+- **`preset`** picks a named deployment context of the service (files in `PRESETS_DIR`). It fills `frame`,
+  `hints.context`, `hints.order` and the recommended shape where the request does not set them itself; a sent field
+  counts even when empty. Bundled: `schule`, `elementarbereich` (2 levels, 5–10 main topics), `erwachsenenbildung`,
+  `organisation`, `redaktion` (2 levels, 5–12 each). An unknown name gives 422 `PRESET_UNKNOWN` with the known names
+  in `details.known`.
+
+Precedence: sent value > value inherited from `current_tree.generation` (refine) > preset > neutral default (3 levels,
+5–15 main topics, 3–8 children). `metadata.generation.preset` records the preset a tree came from.
+
+```json
+{"mode": "create", "use_case": "topic", "topic": "Wundversorgung", "preset": "erwachsenenbildung",
+ "frame": {"intended_end_user_role_uri": ["https://vocab.kunde.example/rollen/pflegefachkraft"],
+           "labels": {"https://vocab.kunde.example/rollen/pflegefachkraft": "Pflegefachkräfte"}}}
+```
+
+An own preset is a JSON file `<name>.json` (name: lower-case letters, digits, `-`, `_`) with `name`, optionally
+`description`, `frame`, `hints` (only `context`, `order`) and `shape`:
+
+```json
+{"name": "Pflege – Fortbildung", "frame": {"educational_context_uri": ["https://vocab.kunde.example/stufen/fortbildung"],
+ "labels": {"https://vocab.kunde.example/stufen/fortbildung": "Fortbildung Pflege"}},
+ "hints": {"context": "Fortbildung für Pflegekräfte im Krankenhaus"}, "shape": {"depth": 2}}
+```
+
 ## Automatic node metadata (`options.auto_metadata`)
 
 If `options.auto_metadata: true` is set and a field in `frame` is empty or has several values (e.g. an
 interdisciplinary topic), the service first narrows `ccm:taxonid`, `ccm:educationalcontext` and
 `ccm:educationalintendedenduserrole` per node deterministically from the assigned contents, and classifies the
-remaining nodes via exact German vocabulary labels, which are mapped deterministically to canonical SkoHub URIs.
+remaining nodes via exact German vocabulary labels, which are mapped deterministically to canonical SkoHub URIs. A
+multi-valued field is its own candidate list, also with URIs from own vocabularies (labels from `frame.labels`); for an
+empty field the service offers the bundled OEH vocabulary, unless `AUTO_METADATA_DEFAULT_VOCAB=none`.
 
 ## Next run
 
