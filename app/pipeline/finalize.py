@@ -109,7 +109,8 @@ def _feedback_history(req: TopicTreeRequestV2, version: str) -> list[FeedbackEnt
 
 
 def _audience(frame: Frame) -> str:
-    roles = frame.intended_end_user_role_uri or [_TEACHER]
+    """The audience in words; empty when the frame names none (no default audience)."""
+    roles = frame.intended_end_user_role_uri
     names = (caller_label(r, frame.labels) or _AUDIENCE.get(r) or label(r) or _tail(r) for r in roles)
     return ", ".join(dict.fromkeys(names))
 

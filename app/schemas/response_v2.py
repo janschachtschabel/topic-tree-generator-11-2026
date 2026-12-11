@@ -130,7 +130,7 @@ class Generation(_Out):
 class Metadata(_Out):
     title: str = Field(description="Titel des Baums")
     description: str = Field("", description="Beschreibung des Baums")
-    target_audience: str = Field("Lehrkräfte", description="Zielgruppe in Worten")
+    target_audience: str = Field("", description="Zielgruppe in Worten; leer, wenn frame keine nennt")
     created_at: str = Field(description="Zeitpunkt der Erzeugung (ISO 8601)")
     author: str = Field("Themenbaum Generator", description="Erzeuger")
     schema_version: str = Field("2.0", description="Version dieses Antwortformats")

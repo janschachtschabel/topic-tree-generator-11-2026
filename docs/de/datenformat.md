@@ -338,7 +338,7 @@ Werte: `general`, `methodology`
 |---|---|---|---|---|
 | `title` | Text | ja |  | Titel des Baums |
 | `description` | Text |  | `""` | Beschreibung des Baums |
-| `target_audience` | Text |  | `"Lehrkräfte"` | Zielgruppe in Worten |
+| `target_audience` | Text |  | `""` | Zielgruppe in Worten; leer, wenn frame keine nennt |
 | `created_at` | Text | ja |  | Zeitpunkt der Erzeugung (ISO 8601) |
 | `author` | Text |  | `"Themenbaum Generator"` | Erzeuger |
 | `schema_version` | Text |  | `"2.0"` | Version dieses Antwortformats |

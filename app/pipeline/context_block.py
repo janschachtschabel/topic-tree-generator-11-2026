@@ -9,6 +9,10 @@ from app.schemas.request_v2 import TopicTreeRequestV2
 from app.vocab.labels import label
 
 _EXTRA_POSITION = {ExtraTopic.general: "vorn", ExtraTopic.methodology: "hinten"}
+_NO_AUDIENCE = (
+    "Bildungsstufe und Zielgruppe: nicht angegeben (keine festlegen, auch nicht Schule; allgemein verständlich "
+    "und fachlich korrekt formulieren)"
+)
 
 
 def _labels(uris: list[str], caller: dict[str, str], unknown: list[str]) -> str:
@@ -61,6 +65,8 @@ def build_context_block(
             lines.append(f"{caption}: {_labels(uris, frame.labels, unknown)}")
     if hints.context:
         lines.append(f"Zweck und Kontext: {one_line(hints.context)}")
+    if not (frame.educational_context_uri or frame.intended_end_user_role_uri or hints.context):
+        lines.append(_NO_AUDIENCE)
     if hints.include:
         lines.append(f"Unbedingt aufnehmen: {'; '.join(map(one_line, hints.include))}")
     if hints.exclude:

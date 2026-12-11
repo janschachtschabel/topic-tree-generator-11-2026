@@ -91,3 +91,19 @@ def test_caller_label_wins_over_the_bundled_vocabulary() -> None:
     data["frame"]["labels"] = {ex.TEACHER + "/": "Lehrkräfte an Berufsschulen"}  # same URI, other spelling
     block, _ = build_context_block(req(data))
     assert "Zielgruppe: Lehrkräfte an Berufsschulen" in block
+
+
+def test_without_level_audience_or_purpose_the_block_says_so() -> None:
+    block, _ = build_context_block(req({"mode": "create", "use_case": "topic", "topic": "Optik", "frame": {}}))
+    assert "Bildungsstufe und Zielgruppe: nicht angegeben" in block
+
+
+def test_a_given_level_audience_or_purpose_drops_the_not_given_line() -> None:
+    for frame, hints in (
+        ({"educational_context_uri": [ex.SEK1]}, {}),
+        ({"intended_end_user_role_uri": [ex.TEACHER]}, {}),
+        ({}, {"context": "Onboarding neuer Mitarbeitender"}),
+    ):
+        data = {"mode": "create", "use_case": "topic", "topic": "Optik", "frame": frame, "hints": hints}
+        block, _ = build_context_block(req(data))
+        assert "nicht angegeben" not in block

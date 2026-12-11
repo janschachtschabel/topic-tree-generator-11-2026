@@ -339,7 +339,7 @@ Values: `general`, `methodology`
 |---|---|---|---|---|
 | `title` | string | yes |  | Titel des Baums |
 | `description` | string |  | `""` | Beschreibung des Baums |
-| `target_audience` | string |  | `"Lehrkräfte"` | Zielgruppe in Worten |
+| `target_audience` | string |  | `""` | Zielgruppe in Worten; leer, wenn frame keine nennt |
 | `created_at` | string | yes |  | Zeitpunkt der Erzeugung (ISO 8601) |
 | `author` | string |  | `"Themenbaum Generator"` | Erzeuger |
 | `schema_version` | string |  | `"2.0"` | Version dieses Antwortformats |

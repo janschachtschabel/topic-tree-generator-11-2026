@@ -501,8 +501,8 @@
           "type": "string"
         },
         "target_audience": {
-          "default": "Lehrkräfte",
-          "description": "Zielgruppe in Worten",
+          "default": "",
+          "description": "Zielgruppe in Worten; leer, wenn frame keine nennt",
           "title": "Target Audience",
           "type": "string"
         },

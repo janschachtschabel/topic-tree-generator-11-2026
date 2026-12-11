@@ -139,3 +139,9 @@ def test_caller_labels_name_customer_uris_in_metadata() -> None:
     assert meta["target_audience"] == "Pflegekräfte"
     assert meta["vocab_labels"][role] == "Pflegekräfte"
     assert meta["generation"]["frame"]["labels"] == {role: "Pflegekräfte"}
+
+
+def test_without_a_role_the_audience_stays_empty_instead_of_teachers() -> None:
+    data = copy.deepcopy(ex.TOPIC)
+    data["frame"]["intended_end_user_role_uri"] = []
+    assert run(data)["metadata"]["target_audience"] == ""
