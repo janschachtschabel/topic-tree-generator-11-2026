@@ -126,6 +126,9 @@ and they combine:
   `organisation`, `redaktion` (2 levels, 5–12 each). An unknown name gives 422 `PRESET_UNKNOWN` with the known names
   in `details.known`.
 
+`GET /v2/presets` lists the available presets with `id` (value for `preset`), `name`, `description` and the values
+they set (`frame`, `hints`, `shape`); access as for `POST /v2/topic-tree`.
+
 Precedence: sent value > value inherited from `current_tree.generation` (refine) > preset > neutral default (3 levels,
 5–15 main topics, 3–8 children). `metadata.generation.preset` records the preset a tree came from.
 

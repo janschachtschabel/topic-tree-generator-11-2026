@@ -126,6 +126,9 @@ geben drei Wege vor, die sich kombinieren lassen:
   `erwachsenenbildung`, `organisation`, `redaktion` (je 2 Ebenen, 5–12). Ein unbekannter Name ergibt 422
   `PRESET_UNKNOWN` mit den bekannten Namen in `details.known`.
 
+`GET /v2/presets` listet die verfügbaren Presets mit `id` (Wert für `preset`), `name`, `description` und den
+Werten, die sie setzen (`frame`, `hints`, `shape`); Zugang wie bei `POST /v2/topic-tree`.
+
 Vorrang: gesendeter Wert > geerbter Wert aus `current_tree.generation` (refine) > Preset > neutraler Standard
 (3 Ebenen, 5–15 Hauptthemen, 3–8 Unterthemen). `metadata.generation.preset` hält fest, aus welchem Preset ein Baum
 stammt.

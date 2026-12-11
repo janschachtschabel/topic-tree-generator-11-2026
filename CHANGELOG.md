@@ -14,6 +14,10 @@ Added
   `hints.order` and the recommended shape where the request does not set them. Bundled: `schule`,
   `elementarbereich`, `erwachsenenbildung`, `organisation`, `redaktion`. Unknown name: 422 `PRESET_UNKNOWN`; a broken
   preset file stops the start. `metadata.generation.preset` records the preset.
+- `GET /v2/presets`: lists the presets with `id`, `name`, `description` and the values they set (access as for
+  `POST /v2/topic-tree`; the b-api must route the path for platform callers).
+- Helm: `config.presets` (own presets as a mounted ConfigMap, replacing the bundled ones) and
+  `config.autoMetadataDefaultVocab`.
 - `AUTO_METADATA_DEFAULT_VOCAB` (`oeh` | `none`): whether `options.auto_metadata` offers the bundled OEH vocabulary
   for empty frame fields.
 
