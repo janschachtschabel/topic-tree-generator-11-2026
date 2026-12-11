@@ -147,6 +147,10 @@ config:
   maxInputNodes: 10000
   ## @param config.maxRequestBytes Maximum request body size in bytes (413 above it)
   maxRequestBytes: 33554432
+  ## @param config.autoMetadataDefaultVocab Candidates of options.auto_metadata for empty frame fields: oeh | none
+  autoMetadataDefaultVocab: oeh
+  ## @param config.presets Own deployment-context presets (name: preset object as in a <name>.json); any entry replaces the bundled presets
+  presets: {}
   ## @param config.logLevel Log level
   logLevel: INFO
   ## @param config.uiEnabled Serve the built-in test UI under /ui/ (keep false in production)

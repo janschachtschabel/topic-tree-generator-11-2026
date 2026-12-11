@@ -29,6 +29,10 @@ data:
   ITEMS_INLINE_MAX: {{ .Values.config.itemsInlineMax | quote }}
   MAX_INPUT_NODES: {{ .Values.config.maxInputNodes | int64 | quote }}
   MAX_REQUEST_BYTES: {{ .Values.config.maxRequestBytes | int64 | quote }}
+  AUTO_METADATA_DEFAULT_VOCAB: {{ .Values.config.autoMetadataDefaultVocab | quote }}
+  {{- if .Values.config.presets }}
+  PRESETS_DIR: "/etc/topic-tree/presets"
+  {{- end }}
   LOG_LEVEL: {{ .Values.config.logLevel | quote }}
   LOG_FORMAT: "json"
   UI_ENABLED: {{ .Values.config.uiEnabled | quote }}

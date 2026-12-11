@@ -106,6 +106,12 @@ zwei Compose-Dateien (README, Abschnitt *Installation & Docker*).
   `SERVICE_API_KEYS` in ein Secret, das `config.existingSecret` nennt.
 - **Verweise (`items_ref`, `fulltext.ref`):** aus, solange `config.refAllowedHosts` leer ist. Erlaubte Hosts werden
   nur über HTTPS auf Port 443 geladen, mit `refMaxBytes` (10 MiB) und `refTimeoutSeconds` (20 s) je Verweis.
+- **Einsatzkontexte (`preset`):** ohne `config.presets` gelten die mitgelieferten (`schule`, `elementarbereich`,
+  `erwachsenenbildung`, `organisation`, `redaktion`). Einträge unter `config.presets` (Name: Preset wie in einer
+  `<name>.json`, siehe [`api.md`](api.md)) werden als ConfigMap nach `/etc/topic-tree/presets` eingehängt und
+  **ersetzen** die mitgelieferten; wer sie behalten will, übernimmt sie in die Werte. Ein fehlerhaftes Preset
+  verhindert den Start des Pods (Log nennt die Datei). `config.autoMetadataDefaultVocab: none` schaltet das
+  OEH-Vokabular als Kandidatenliste von `options.auto_metadata` ab, etwa für Plattformen mit eigenen Vokabularen.
 - **Kostengrenzen:** `maxTreeDepth` (3) und `maxNodesPerLevel` (20) können Aufrufer nicht überschreiten.
 - **Fristen:** `requestTimeoutSeconds: 280`; Gunicorn beendet einen Worker nach 310 s, `terminationGracePeriod`
   ist 300. Der Proxy davor braucht ein Timeout von mindestens 310 s.

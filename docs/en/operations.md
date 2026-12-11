@@ -105,6 +105,12 @@ confirms them. Every value is explained with `## @param` in
   `SERVICE_API_KEYS` belong in a secret named by `config.existingSecret`.
 - **References (`items_ref`, `fulltext.ref`):** off while `config.refAllowedHosts` is empty. Allowed hosts are only
   loaded over HTTPS on port 443, with `refMaxBytes` (10 MiB) and `refTimeoutSeconds` (20 s) per reference.
+- **Deployment contexts (`preset`):** without `config.presets` the bundled ones apply (`schule`,
+  `elementarbereich`, `erwachsenenbildung`, `organisation`, `redaktion`). Entries under `config.presets` (name: preset
+  as in a `<name>.json`, see [`api.md`](api.md)) are mounted as a ConfigMap at `/etc/topic-tree/presets` and
+  **replace** the bundled ones; copy those into the values to keep them. A broken preset stops the pod from starting
+  (the log names the file). `config.autoMetadataDefaultVocab: none` turns off the OEH vocabulary as the candidate list
+  of `options.auto_metadata`, e.g. for platforms with their own vocabularies.
 - **Cost limits:** callers cannot exceed `maxTreeDepth` (3) and `maxNodesPerLevel` (20).
 - **Deadlines:** `requestTimeoutSeconds: 280`; gunicorn stops a worker after 310 s, `terminationGracePeriod`
   is 300. The proxy in front needs a timeout of at least 310 s.
