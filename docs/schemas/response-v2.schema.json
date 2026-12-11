@@ -277,6 +277,19 @@
           "description": "Thema dieses Laufs",
           "title": "Topic"
         },
+        "preset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Preset, aus dem fehlende Vorgaben dieses Baums stammen",
+          "title": "Preset"
+        },
         "frame": {
           "$ref": "#/$defs/Frame",
           "description": "Wirksamer Rahmen"

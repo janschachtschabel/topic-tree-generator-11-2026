@@ -78,6 +78,24 @@ def test_missing_input_is_a_422_with_code(client: TestClient) -> None:
     assert r.json()["error"]["code"] == "MISSING_INPUT"
 
 
+def test_unknown_preset_is_a_422_with_code(client: TestClient) -> None:
+    r = client.post("/v2/topic-tree", json={"mode": "create", "use_case": "topic", "topic": "Optik", "preset": "x"})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "PRESET_UNKNOWN"
+
+
+def test_a_preset_without_frame_fills_properties_and_records_the_preset(client: TestClient) -> None:
+    payload = {"mode": "create", "use_case": "topic", "topic": "Wasser", "preset": "elementarbereich"}
+    r = client.post("/v2/topic-tree", json=payload)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    kita = "http://w3id.org/openeduhub/vocabs/educationalContext/elementarbereich"
+    assert body["collection"][0]["properties"]["ccm:educationalcontext"] == [kita]
+    assert body["metadata"]["generation"]["preset"] == "elementarbereich"
+    assert body["metadata"]["generation"]["shape"]["depth"] == 2
+    assert body["metadata"]["target_audience"] == ""
+
+
 def test_use_case_without_strategy_yet_is_501(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delitem(orchestrator.STRATEGIES, UseCase.contents, raising=False)
     r = client.post("/v2/topic-tree", json=ex.CONTENTS)

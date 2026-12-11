@@ -1,12 +1,12 @@
-"""Fill omitted request settings from `current_tree.generation` (refine) and target-group or input guidelines.
+"""Fill omitted request settings: sent values first, then `current_tree.generation` (refine), then the named preset,
+then neutral or input-driven guidelines.
 
 Guidelines ("Gestaltungs- und Ordnungskriterien für Themenbäume"):
 - Without explicit width on input-driven requests (`document`, `contents`, `folders`, or `topic` with structure items),
   width follows the input up to the operator's cap (`2..MAX_NODES_PER_LEVEL`, default `20`).
-- Pure `topic` without explicit `shape`:
-  - Elementarbereich / Kita: max 2 levels, 5–10 main topics, 3–8 children
-  - Fort-/Erwachsenenbildung, Unternehmen/Behörden, Redaktionen/Communities: max 2 levels, 5–12 main topics, 3–8 children
-  - Schule / Berufliche Bildung / Hochschule / default: max 3 levels, 5–15 main topics, 3–8 children
+- Pure `topic` without explicit `shape`: the preset's shape if a preset is named, otherwise the neutral default of
+  max 3 levels, 5–15 main topics, 3–8 children. Shapes for a target group (Kita: 2 levels and 5–10 main topics,
+  adult education and organisations: 2 levels and 5–12) live in the bundled presets, not in keyword matches.
 Every recommended default is clamped to the operator's hard caps (`MAX_TREE_DEPTH`, `MAX_NODES_PER_LEVEL`).
 """
 
@@ -14,12 +14,13 @@ from pydantic import BaseModel
 
 from app.pipeline.inputs_block import folders_shape_tree
 from app.pipeline.run_context import ExplicitShape
+from app.presets import Preset, presets_in
 from app.schemas.common import ItemUse, UseCase
-from app.schemas.request_v2 import ChildRange, MainRange, Shape, TopicTreeRequestV2
+from app.schemas.request_v2 import ChildRange, Frame, MainRange, Shape, TopicTreeRequestV2
 from app.settings import Settings
 
-_ORG_HINTS = ("unternehmen", "behörde", "verwaltung", "organisation", "redaktion", "themenwelt", "community")
-_ADULT_URIS = ("fortbildung", "erwachsenenbildung")
+# Without a preset: no target group is assumed (formerly the rule for "Schule / Hochschule / default").
+_NEUTRAL_SHAPE = Shape(depth=3, main_topics=MainRange(min=5, max=15), children=ChildRange(min=3, max=8))
 
 
 def _clamp_main(low: int, high: int, cap: int) -> MainRange:
@@ -63,20 +64,17 @@ def explicit_shape(req: TopicTreeRequestV2, settings: Settings | None = None) ->
     )
 
 
-def recommended_shape(req: TopicTreeRequestV2, settings: Settings | None = None) -> Shape:
-    """Recommended shape derived from input kind and educational context, clamped to operator limits."""
+def recommended_shape(req: TopicTreeRequestV2, settings: Settings | None = None, preset: Preset | None = None) -> Shape:
+    """Recommended shape from the preset (or the neutral default) and the input kind, clamped to operator limits."""
     max_depth = settings.max_tree_depth if settings else 3
     max_width = settings.max_nodes_per_level if settings else 20
 
-    contexts = " ".join(req.frame.educational_context_uri).casefold()
-    hint_ctx = (req.hints.context or "").casefold()
-
-    if "elementarbereich" in contexts or "kita" in hint_ctx:
-        depth, main_lo, main_hi, child_lo, child_hi = 2, 5, 10, 3, 8
-    elif any(k in contexts for k in _ADULT_URIS) or any(k in hint_ctx for k in _ORG_HINTS):
-        depth, main_lo, main_hi, child_lo, child_hi = 2, 5, 12, 3, 8
-    else:
-        depth, main_lo, main_hi, child_lo, child_hi = 3, 5, 15, 3, 8
+    base = _NEUTRAL_SHAPE
+    if preset is not None and preset.shape is not None:
+        base = base.model_copy(update={name: getattr(preset.shape, name) for name in preset.shape.model_fields_set})
+    depth = base.depth
+    main_lo, main_hi = base.main_topics.min, base.main_topics.max
+    child_lo, child_hi = base.children.min, base.children.max
 
     if has_structure_inputs(req):
         # Input-driven requests (e.g. a curriculum with 20 main areas) may use the full operator width ceiling.
@@ -87,6 +85,7 @@ def recommended_shape(req: TopicTreeRequestV2, settings: Settings | None = None)
         depth=min(depth, max_depth),
         main_topics=_clamp_main(main_lo, main_hi, max_width),
         children=_clamp_children(child_lo, child_hi, max_width),
+        extra_topics=base.extra_topics,
     )
 
 
@@ -113,15 +112,19 @@ def _complete_range[R: MainRange](sent: R, base: R) -> R:
 
 
 def _resolve_shape(
-    req: TopicTreeRequestV2, merged: TopicTreeRequestV2, inherited: Shape | None, settings: Settings | None
+    req: TopicTreeRequestV2,
+    merged: TopicTreeRequestV2,
+    inherited: Shape | None,
+    settings: Settings | None,
+    preset: Preset | None,
 ) -> Shape:
     if "shape" not in req.model_fields_set:
         if inherited is not None:
             return _clamp_shape(inherited, settings)
-        return recommended_shape(merged, settings)
+        return recommended_shape(merged, settings, preset)
 
     sent = req.shape.model_fields_set
-    rec = recommended_shape(merged, settings)
+    rec = recommended_shape(merged, settings, preset)
     base = _clamp_shape(inherited, settings) if inherited is not None else rec
     updates = {}
     if "depth" not in sent:
@@ -140,6 +143,38 @@ def _inherit[M: BaseModel](inherited: M, sent: M, was_sent: bool) -> M:
     return inherited.model_copy(update={name: getattr(sent, name) for name in sent.model_fields_set})
 
 
+def _with_preset(req: TopicTreeRequestV2, merged: TopicTreeRequestV2, preset: Preset) -> TopicTreeRequestV2:
+    """Fill from the preset what neither the request nor the inherited generation set.
+
+    A field the request sent counts as set even when empty: `"educational_context_uri": []` keeps the preset's
+    value out. Labels merge, the request's own winning."""
+    frame_sent = req.frame.model_fields_set if "frame" in req.model_fields_set else set()
+    frame_updates: dict = {
+        name: getattr(preset.frame, name)
+        for name in Frame.URI_FIELDS
+        if not getattr(merged.frame, name) and name not in frame_sent
+    }
+    frame_updates["labels"] = {**preset.frame.labels, **merged.frame.labels}
+    hints_sent = req.hints.model_fields_set if "hints" in req.model_fields_set else set()
+    hint_updates = {
+        name: value
+        for name in ("context", "order")
+        if (value := getattr(preset.hints, name)) and getattr(merged.hints, name) is None and name not in hints_sent
+    }
+    return merged.model_copy(
+        update={
+            "frame": merged.frame.model_copy(update=frame_updates),
+            "hints": merged.hints.model_copy(update=hint_updates),
+        }
+    )
+
+
+def _preset(name: str | None, settings: Settings | None) -> Preset | None:
+    """The named preset; an unknown name was rejected for a sent preset, and an inherited one that is gone no longer
+    matters (its values are in the recorded generation)."""
+    return presets_in(settings.presets_dir if settings else None).get(name) if name else None
+
+
 def effective_request(req: TopicTreeRequestV2, settings: Settings | None = None) -> TopicTreeRequestV2:
     generation = req.current_tree.generation if req.current_tree else None
     sent = req.model_fields_set
@@ -147,6 +182,8 @@ def effective_request(req: TopicTreeRequestV2, settings: Settings | None = None)
     if generation is not None:
         if "topic" not in sent and generation.topic:
             updates["topic"] = generation.topic
+        if "preset" not in sent and generation.preset:
+            updates["preset"] = generation.preset
         if generation.hints is not None:
             updates["hints"] = _inherit(generation.hints, req.hints, "hints" in sent)
         if generation.options is not None:
@@ -156,14 +193,17 @@ def effective_request(req: TopicTreeRequestV2, settings: Settings | None = None)
             updates["options"] = options.model_copy(
                 update={"assign_only": sent_assign_only and req.options.assign_only}
             )
-        if "frame" in sent and not req.frame.has_uris() and generation.frame is not None:
+        if not req.frame.has_uris() and generation.frame is not None:
             # Labels sent alone rename values of the inherited frame; they do not replace it.
             labels = {**generation.frame.labels, **req.frame.labels}
             updates["frame"] = generation.frame.model_copy(update={"labels": labels})
 
     merged = req.model_copy(update=updates) if updates else req
+    preset = _preset(merged.preset, settings)
+    if preset is not None:
+        merged = _with_preset(req, merged, preset)
     inherited_shape = generation.shape if generation is not None else None
-    resolved_shape = _resolve_shape(req, merged, inherited_shape, settings)
+    resolved_shape = _resolve_shape(req, merged, inherited_shape, settings, preset)
     if resolved_shape != merged.shape:
         merged = merged.model_copy(update={"shape": resolved_shape})
     return merged

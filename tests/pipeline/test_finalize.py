@@ -145,3 +145,8 @@ def test_without_a_role_the_audience_stays_empty_instead_of_teachers() -> None:
     data = copy.deepcopy(ex.TOPIC)
     data["frame"]["intended_end_user_role_uri"] = []
     assert run(data)["metadata"]["target_audience"] == ""
+
+
+def test_generation_records_the_preset() -> None:
+    data = {**copy.deepcopy(ex.TOPIC), "preset": "schule"}
+    assert run(data)["metadata"]["generation"]["preset"] == "schule"

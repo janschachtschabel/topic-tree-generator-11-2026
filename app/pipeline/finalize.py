@@ -157,6 +157,7 @@ def finalize(
         mode=req.mode,
         use_case=req.use_case,
         topic=req.topic,
+        preset=req.preset,
         frame=frame,
         shape=req.shape,
         hints=req.hints,

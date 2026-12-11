@@ -23,7 +23,8 @@ Spalten: **Pflicht** = muss gesendet werden; **Standard** = Wert, wenn das Feld 
 | `items_ref` | Text oder null (min. Länge 1, max. Länge 2083) |  | – | HTTPS-Adresse einer JSON-Liste von items; nur von Hosts in REF_ALLOWED_HOSTS |
 | `current_tree` | [`CurrentTree`](#currenttree) oder null |  | – | Früheres Ergebnis (mode refine) |
 | `feedback` | [`Feedback`](#feedback) oder null |  | – | Rückmeldung zum current_tree (mode refine) |
-| `frame` | [`Frame`](#frame) | ja |  | Fachlicher Rahmen als SkoHub-URIs; übernommen in die Knoten-Metadaten |
+| `preset` | Text oder null |  | – | Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, hints.order und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt |
+| `frame` | [`Frame`](#frame) |  |  | Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest. |
 | `shape` | [`Shape`](#shape) |  |  | Form des Baums: Tiefe und Breite |
 | `hints` | [`Hints`](#hints) |  |  | Inhaltliche Hinweise |
 | `options` | [`Options`](#options) |  |  | Schalter für Zuordnung, Verbesserung und Metadaten |
@@ -127,6 +128,7 @@ Werte: `markdown`, `text`
 | `mode` | [`Mode`](#mode) oder null |  | – | Modus des früheren Laufs |
 | `use_case` | [`UseCase`](#usecase) oder null |  | – | Use Case des früheren Laufs |
 | `topic` | Text oder null |  | – | Thema des früheren Laufs |
+| `preset` | Text oder null |  | – | Preset des früheren Laufs (nur zur Nachvollziehbarkeit) |
 | `frame` | [`Frame`](#frame) oder null |  | – | Rahmen des früheren Laufs |
 | `shape` | [`Shape`](#shape) oder null |  | – | Form des früheren Laufs |
 | `hints` | [`Hints`](#hints) oder null |  | – | Hinweise des früheren Laufs |
@@ -289,6 +291,7 @@ Werte: `general`, `methodology`
 | `mode` | [`Mode`](#mode-antwort) | ja |  | Modus dieses Laufs |
 | `use_case` | [`UseCase`](#usecase-antwort) | ja |  | Use Case dieses Laufs |
 | `topic` | Text oder null |  | – | Thema dieses Laufs |
+| `preset` | Text oder null |  | – | Preset, aus dem fehlende Vorgaben dieses Baums stammen |
 | `frame` | [`Frame`](#frame-antwort) | ja |  | Wirksamer Rahmen |
 | `shape` | [`Shape`](#shape-antwort) | ja |  | Wirksame Form |
 | `hints` | [`Hints`](#hints-antwort) | ja |  | Wirksame Hinweise |

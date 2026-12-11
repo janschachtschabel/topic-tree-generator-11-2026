@@ -507,6 +507,19 @@
           "description": "Thema des früheren Laufs",
           "title": "Topic"
         },
+        "preset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Preset des früheren Laufs (nur zur Nachvollziehbarkeit)",
+          "title": "Preset"
+        },
         "frame": {
           "anyOf": [
             {
@@ -1066,9 +1079,23 @@
       "default": null,
       "description": "Rückmeldung zum current_tree (mode refine)"
     },
+    "preset": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, hints.order und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt",
+      "title": "Preset"
+    },
     "frame": {
       "$ref": "#/$defs/Frame",
-      "description": "Fachlicher Rahmen als SkoHub-URIs; übernommen in die Knoten-Metadaten"
+      "description": "Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest."
     },
     "shape": {
       "$ref": "#/$defs/Shape",
@@ -1085,8 +1112,7 @@
   },
   "required": [
     "mode",
-    "use_case",
-    "frame"
+    "use_case"
   ],
   "title": "TopicTreeRequestV2",
   "type": "object"

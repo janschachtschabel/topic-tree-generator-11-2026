@@ -2,6 +2,7 @@
 
 import re
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
@@ -76,6 +77,9 @@ class Settings(BaseSettings):
     # Upper bound for one request body (413 above it); generous enough for a large inline curriculum.
     max_request_bytes: int = Field(32 * 1024 * 1024, ge=1024)
 
+    # Directory of the named context presets (`*.json`); empty means the presets bundled in app/presets/data.
+    presets_dir: Path | None = None
+
     log_level: str = "INFO"
     log_format: Literal["json", "text"] = "json"
     ui_enabled: bool = True
@@ -106,6 +110,7 @@ class Settings(BaseSettings):
         "openai_base_url",
         "openai_api_key",
         "domain",
+        "presets_dir",
         mode="before",
     )
     @classmethod

@@ -16,6 +16,7 @@ _EXACT = {
     "DOMAIN",
     "LEGACY_MAX_RETRIES",
     "MAX_RETRIES",
+    "PRESETS_DIR",
 }
 
 

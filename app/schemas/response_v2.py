@@ -115,6 +115,7 @@ class Generation(_Out):
     mode: Mode = Field(description="Modus dieses Laufs")
     use_case: UseCase = Field(description="Use Case dieses Laufs")
     topic: str | None = Field(None, description="Thema dieses Laufs")
+    preset: str | None = Field(None, description="Preset, aus dem fehlende Vorgaben dieses Baums stammen")
     frame: Frame = Field(description="Wirksamer Rahmen")
     shape: Shape = Field(description="Wirksame Form")
     hints: Hints = Field(description="Wirksame Hinweise")

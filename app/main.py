@@ -11,6 +11,7 @@ from app.legacy.router import router as legacy_router
 from app.observability import metrics
 from app.observability.access_log import AccessLogMiddleware
 from app.observability.logging import configure_logging
+from app.presets import presets_in
 from app.settings import Settings, get_settings
 from app.ui.router import router as ui_router
 from app.version import service_version
@@ -32,6 +33,7 @@ ROUTE_CLASSES = {
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    presets_in(settings.presets_dir)  # a broken preset stops the start instead of failing requests later
     configure_logging(service=settings.service_id, level=settings.log_level, fmt=settings.log_format)
     app = FastAPI(
         title="Themenbaum-Generator", description=APP_DESCRIPTION, openapi_tags=OPENAPI_TAGS, version=service_version()

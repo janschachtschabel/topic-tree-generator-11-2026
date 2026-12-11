@@ -203,6 +203,7 @@ All settings are read from environment variables or `.env` and have defaults (se
 | `ITEMS_INLINE_MAX` | `500` | Max inline items per request (larger batches use `items_ref`, up to 5,000 items). |
 | `MAX_INPUT_NODES` | `10000`* | Max nodes in a caller-supplied tree (`current_tree`, `folders`, each counted with all levels); 422 `INPUT_TOO_LARGE` above it. *Unset, it grows to the largest tree the shape caps allow (e.g. 168,420 with depth 4). |
 | `MAX_REQUEST_BYTES` | `33554432` | Max request body in bytes (32 MiB); larger bodies get `413 REQUEST_TOO_LARGE`. |
+| `PRESETS_DIR` | *(empty)* | Directory of the named deployment contexts (`preset`), one `<name>.json` each. Empty = the bundled ones in `app/presets/data`. A broken file stops the start. |
 | `LOG_LEVEL` | `INFO` | Log verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
 | `LOG_FORMAT` | `json` | `json` for container/production logs, `text` for readable local logs. |
 | `UI_ENABLED` | `true` | Enables (`true`) or completely disables (`false`) the built-in test UI at `/ui/`. |

@@ -24,7 +24,8 @@ field descriptions exactly as the API publishes them in `/openapi.json`, which a
 | `items_ref` | string or null (min. length 1, max. length 2083) |  | – | HTTPS-Adresse einer JSON-Liste von items; nur von Hosts in REF_ALLOWED_HOSTS |
 | `current_tree` | [`CurrentTree`](#currenttree) or null |  | – | Früheres Ergebnis (mode refine) |
 | `feedback` | [`Feedback`](#feedback) or null |  | – | Rückmeldung zum current_tree (mode refine) |
-| `frame` | [`Frame`](#frame) | yes |  | Fachlicher Rahmen als SkoHub-URIs; übernommen in die Knoten-Metadaten |
+| `preset` | string or null |  | – | Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, hints.order und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt |
+| `frame` | [`Frame`](#frame) |  |  | Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest. |
 | `shape` | [`Shape`](#shape) |  |  | Form des Baums: Tiefe und Breite |
 | `hints` | [`Hints`](#hints) |  |  | Inhaltliche Hinweise |
 | `options` | [`Options`](#options) |  |  | Schalter für Zuordnung, Verbesserung und Metadaten |
@@ -128,6 +129,7 @@ Values: `markdown`, `text`
 | `mode` | [`Mode`](#mode) or null |  | – | Modus des früheren Laufs |
 | `use_case` | [`UseCase`](#usecase) or null |  | – | Use Case des früheren Laufs |
 | `topic` | string or null |  | – | Thema des früheren Laufs |
+| `preset` | string or null |  | – | Preset des früheren Laufs (nur zur Nachvollziehbarkeit) |
 | `frame` | [`Frame`](#frame) or null |  | – | Rahmen des früheren Laufs |
 | `shape` | [`Shape`](#shape) or null |  | – | Form des früheren Laufs |
 | `hints` | [`Hints`](#hints) or null |  | – | Hinweise des früheren Laufs |
@@ -290,6 +292,7 @@ Values: `general`, `methodology`
 | `mode` | [`Mode`](#mode-response) | yes |  | Modus dieses Laufs |
 | `use_case` | [`UseCase`](#usecase-response) | yes |  | Use Case dieses Laufs |
 | `topic` | string or null |  | – | Thema dieses Laufs |
+| `preset` | string or null |  | – | Preset, aus dem fehlende Vorgaben dieses Baums stammen |
 | `frame` | [`Frame`](#frame-response) | yes |  | Wirksamer Rahmen |
 | `shape` | [`Shape`](#shape-response) | yes |  | Wirksame Form |
 | `hints` | [`Hints`](#hints-response) | yes |  | Wirksame Hinweise |

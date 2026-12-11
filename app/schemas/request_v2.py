@@ -7,7 +7,17 @@ from pydantic import AfterValidator, Field, HttpUrl, model_validator
 
 from app.schemas.common import ChangeOp, FulltextFormat, ItemUse, Mode, UseCase
 from app.schemas.properties import Properties
-from app.schemas.request_parts import ChildRange, Frame, Hints, MainRange, Options, RequestModel, Shape, ShortText
+from app.schemas.request_parts import (
+    PRESET_NAME_PATTERN,
+    ChildRange,
+    Frame,
+    Hints,
+    MainRange,
+    Options,
+    RequestModel,
+    Shape,
+    ShortText,
+)
 
 __all__ = [
     "Change",
@@ -125,6 +135,7 @@ class GenerationIn(RequestModel):
     mode: Mode | None = Field(None, description="Modus des früheren Laufs")
     use_case: UseCase | None = Field(None, description="Use Case des früheren Laufs")
     topic: str | None = Field(None, description="Thema des früheren Laufs")
+    preset: str | None = Field(None, description="Preset des früheren Laufs (nur zur Nachvollziehbarkeit)")
     frame: Frame | None = Field(None, description="Rahmen des früheren Laufs")
     shape: Shape | None = Field(None, description="Form des früheren Laufs")
     hints: Hints | None = Field(None, description="Hinweise des früheren Laufs")
@@ -236,7 +247,17 @@ class TopicTreeRequestV2(RequestModel):
     )
     current_tree: CurrentTree | None = Field(None, description="Früheres Ergebnis (mode refine)")
     feedback: Feedback | None = Field(None, description="Rückmeldung zum current_tree (mode refine)")
-    frame: Frame = Field(description="Fachlicher Rahmen als SkoHub-URIs; übernommen in die Knoten-Metadaten")
+    preset: str | None = Field(
+        None,
+        pattern=PRESET_NAME_PATTERN,
+        description="Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt "
+        "frame, hints.context, hints.order und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt",
+    )
+    frame: Frame = Field(
+        default_factory=Frame,
+        description="Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. "
+        "Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest.",
+    )
     shape: Shape = Field(default_factory=Shape, description="Form des Baums: Tiefe und Breite")
     hints: Hints = Field(default_factory=Hints, description="Inhaltliche Hinweise")
     options: Options = Field(default_factory=Options, description="Schalter für Zuordnung, Verbesserung und Metadaten")

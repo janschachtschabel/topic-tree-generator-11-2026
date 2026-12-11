@@ -9,38 +9,68 @@ def _req(data: dict) -> TopicTreeRequestV2:
     return TopicTreeRequestV2.model_validate(data)
 
 
-def test_omitted_shape_adapts_to_elementarbereich() -> None:
-    req = _req(
-        {
-            "mode": "create",
-            "use_case": "topic",
-            "topic": "Wasser entdecken",
-            "frame": {
-                "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/elementarbereich"]
-            },
-        }
-    )
+_KITA = "http://w3id.org/openeduhub/vocabs/educationalContext/elementarbereich"
+
+
+def test_omitted_shape_no_longer_guesses_from_words_in_uris_or_hints() -> None:
+    # Before 2026-12-11 "elementarbereich" in a URI or "unternehmen" in hints.context changed the shape.
+    for frame, hints in (
+        ({"educational_context_uri": [_KITA]}, {}),
+        ({}, {"context": "Wissenssammlung für ein Unternehmen"}),
+    ):
+        data = {"mode": "create", "use_case": "topic", "topic": "X", "frame": frame, "hints": hints}
+        eff = effective_request(_req(data), Settings(_env_file=None))
+        assert eff.shape.depth == 3
+        assert (eff.shape.main_topics.min, eff.shape.main_topics.max) == (5, 15)
+
+
+def test_a_preset_fills_frame_hints_and_the_recommended_shape() -> None:
+    req = _req({"mode": "create", "use_case": "topic", "topic": "Wasser entdecken", "preset": "elementarbereich"})
     eff = effective_request(req, Settings(_env_file=None))
+    assert eff.frame.educational_context_uri == [_KITA]
     assert eff.shape.depth == 2
     assert (eff.shape.main_topics.min, eff.shape.main_topics.max) == (5, 10)
-    assert explicit_shape(req) == explicit_shape(
-        _req({"mode": "create", "use_case": "topic", "topic": "X", "frame": {}})
-    )
-    assert not explicit_shape(req).main_topics
+    # A preset recommends; it does not count as a shape the caller set.
+    assert explicit_shape(req) == explicit_shape(_req({"mode": "create", "use_case": "topic", "topic": "X"}))
 
 
-def test_omitted_shape_adapts_to_fortbildung_and_organizations() -> None:
-    req = _req(
-        {
-            "mode": "create",
-            "use_case": "topic",
-            "topic": "Datenschutz im Betrieb",
-            "frame": {"educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/fortbildung"]},
-        }
-    )
-    eff = effective_request(req, Settings(_env_file=None))
-    assert eff.shape.depth == 2
+def test_sent_values_win_over_the_preset() -> None:
+    sek1 = "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1"
+    data = {
+        "mode": "create",
+        "use_case": "topic",
+        "topic": "Wasser",
+        "preset": "organisation",
+        "frame": {"educational_context_uri": [sek1]},
+        "hints": {"context": "Projektwoche"},
+        "shape": {"depth": 3},
+    }
+    eff = effective_request(_req(data), Settings(_env_file=None))
+    assert eff.frame.educational_context_uri == [sek1]
+    assert eff.hints.context == "Projektwoche"
+    assert eff.shape.depth == 3
+    # Unsent fields still come from the preset: its width, its order.
     assert (eff.shape.main_topics.min, eff.shape.main_topics.max) == (5, 12)
+    assert eff.hints.order is not None
+
+
+def test_a_sent_empty_list_keeps_the_preset_value_out() -> None:
+    data = {
+        "mode": "create",
+        "use_case": "topic",
+        "topic": "X",
+        "preset": "schule",
+        "frame": {"educational_context_uri": []},
+    }
+    assert effective_request(_req(data)).frame.educational_context_uri == []
+
+
+def test_refine_keeps_the_frame_and_shape_of_a_tree_built_from_a_preset() -> None:
+    recorded = {"frame": {"educational_context_uri": [_KITA]}, "shape": {"depth": 2}, "preset": "elementarbereich"}
+    eff = effective_request(_refine(recorded))
+    assert eff.frame.educational_context_uri == [_KITA]
+    assert eff.shape.depth == 2
+    assert eff.preset == "elementarbereich"
 
 
 def test_omitted_shape_uses_three_levels_and_5_to_15_for_school_and_clamps_to_operator_caps() -> None:
@@ -125,9 +155,7 @@ def test_explicit_shape_fields_are_preserved_while_omitted_siblings_get_defaults
             "mode": "create",
             "use_case": "topic",
             "topic": "Wasser entdecken",
-            "frame": {
-                "educational_context_uri": ["http://w3id.org/openeduhub/vocabs/educationalContext/elementarbereich"]
-            },
+            "preset": "elementarbereich",
             "shape": {"depth": 3},
         }
     )

@@ -12,6 +12,8 @@ def _one_line(value: object) -> object:
     return " ".join(value.split()) if isinstance(value, str) else value
 
 
+PRESET_NAME_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,63}$"
+
 ShortText = Annotated[str, BeforeValidator(_one_line), Field(min_length=1, max_length=200)]
 
 
