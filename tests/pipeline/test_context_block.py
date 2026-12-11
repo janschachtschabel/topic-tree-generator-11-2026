@@ -72,3 +72,22 @@ def test_folder_and_item_titles_stay_on_one_line() -> None:
     lines = structure_inputs_block(req(data)).splitlines()
     own = ("## Ergänzende Eingaben", "### Ordnerstruktur des Nutzers")  # the block's own headings
     assert not [line for line in lines if line.lstrip().startswith("#") and not line.startswith(own)]
+
+
+CUSTOMER_STAGE = "https://vocab.kunde.example/stufen/vorschule"
+
+
+def test_caller_labels_name_customer_uris_without_vocab_warning() -> None:
+    data = copy.deepcopy(ex.TOPIC)
+    data["frame"]["educational_context_uri"] = [CUSTOMER_STAGE]
+    data["frame"]["labels"] = {CUSTOMER_STAGE: "Vorschule"}
+    block, unknown = build_context_block(req(data))
+    assert "Bildungsstufe: Vorschule" in block
+    assert unknown == []
+
+
+def test_caller_label_wins_over_the_bundled_vocabulary() -> None:
+    data = copy.deepcopy(ex.TOPIC)
+    data["frame"]["labels"] = {ex.TEACHER + "/": "Lehrkräfte an Berufsschulen"}  # same URI, other spelling
+    block, _ = build_context_block(req(data))
+    assert "Zielgruppe: Lehrkräfte an Berufsschulen" in block

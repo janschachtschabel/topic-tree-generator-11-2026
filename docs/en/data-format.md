@@ -105,6 +105,7 @@ Values: `general`, `methodology`
 | `discipline_uri` | list of string (max. 20 entries) |  |  | Fächer als SkoHub-URIs (Vokabular discipline); prägen Inhalt und Knoten-Metadaten |
 | `educational_context_uri` | list of string (max. 20 entries) |  |  | Bildungsstufen als SkoHub-URIs (educationalContext); bestimmen den Rahmen für die Form |
 | `intended_end_user_role_uri` | list of string (max. 20 entries) |  |  | Zielgruppen als SkoHub-URIs (intendedEndUserRole), etwa Lehrkräfte oder Lernende |
+| `labels` | object (values: string) |  |  | Bezeichnungen der URIs oben ({URI: Bezeichnung}), etwa für Werte aus eigenen Vokabularen. Gehen den Bezeichnungen aus dem mitgelieferten OEH-Vokabular vor; URIs ohne Bezeichnung melden VOCAB_UNKNOWN. |
 
 ### Fulltext
 
@@ -280,6 +281,7 @@ Values: `general`, `methodology`
 | `discipline_uri` | list of string (max. 20 entries) |  |  | Fächer als SkoHub-URIs (Vokabular discipline); prägen Inhalt und Knoten-Metadaten |
 | `educational_context_uri` | list of string (max. 20 entries) |  |  | Bildungsstufen als SkoHub-URIs (educationalContext); bestimmen den Rahmen für die Form |
 | `intended_end_user_role_uri` | list of string (max. 20 entries) |  |  | Zielgruppen als SkoHub-URIs (intendedEndUserRole), etwa Lehrkräfte oder Lernende |
+| `labels` | object (values: string) |  |  | Bezeichnungen der URIs oben ({URI: Bezeichnung}), etwa für Werte aus eigenen Vokabularen. Gehen den Bezeichnungen aus dem mitgelieferten OEH-Vokabular vor; URIs ohne Bezeichnung melden VOCAB_UNKNOWN. |
 
 ### Generation (Response)
 

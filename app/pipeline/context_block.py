@@ -11,10 +11,10 @@ from app.vocab.labels import label
 _EXTRA_POSITION = {ExtraTopic.general: "vorn", ExtraTopic.methodology: "hinten"}
 
 
-def _labels(uris: list[str], unknown: list[str]) -> str:
+def _labels(uris: list[str], caller: dict[str, str], unknown: list[str]) -> str:
     names = []
     for uri in uris:
-        name = label(uri)
+        name = label(uri, caller)
         if name is None:
             unknown.append(uri)
             name = uri.rstrip("/").rsplit("/", 1)[-1]
@@ -58,7 +58,7 @@ def build_context_block(
         ("Zielgruppe", frame.intended_end_user_role_uri),
     ):
         if uris:
-            lines.append(f"{caption}: {_labels(uris, unknown)}")
+            lines.append(f"{caption}: {_labels(uris, frame.labels, unknown)}")
     if hints.context:
         lines.append(f"Zweck und Kontext: {one_line(hints.context)}")
     if hints.include:

@@ -234,6 +234,21 @@
           "maxItems": 20,
           "title": "Intended End User Role Uri",
           "type": "array"
+        },
+        "labels": {
+          "additionalProperties": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": "Bezeichnungen der URIs oben ({URI: Bezeichnung}), etwa für Werte aus eigenen Vokabularen. Gehen den Bezeichnungen aus dem mitgelieferten OEH-Vokabular vor; URIs ohne Bezeichnung melden VOCAB_UNKNOWN.",
+          "maxProperties": 100,
+          "propertyNames": {
+            "maxLength": 500,
+            "minLength": 1
+          },
+          "title": "Labels",
+          "type": "object"
         }
       },
       "title": "Frame",

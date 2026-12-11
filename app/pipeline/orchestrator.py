@@ -185,7 +185,7 @@ def _post_process(req: TopicTreeRequestV2, rc: RunContext, result: StrategyResul
             rc.warn(warning.code, warning.message, warning.key, warning.step)
     allowed_extra = {EXTRA_TITLES[kind].casefold() for kind in req.shape.extra_topics}
     history = is_history_context(
-        req.topic, (label(uri) or "" for uri in req.frame.discipline_uri), order=req.hints.order
+        req.topic, (label(uri, req.frame.labels) or "" for uri in req.frame.discipline_uri), order=req.hints.order
     )
     for warning in check_quality(result.roots, topic=req.topic, allowed_extra=allowed_extra, is_history=history):
         rc.warn(warning.code, warning.message, warning.key, warning.step)

@@ -190,3 +190,11 @@ def test_a_range_with_only_min_is_not_checked_against_the_default_max() -> None:
         {"mode": "create", "use_case": "topic", "topic": "Optik", "frame": {}, "shape": {"main_topics": {"min": 3}}}
     )
     check_request(req, Settings(_env_file=None, max_nodes_per_level=10))
+
+
+def test_labels_sent_alone_rename_values_of_the_inherited_frame() -> None:
+    stage = "https://vocab.kunde.example/stufen/vorschule"
+    recorded = {"educational_context_uri": [stage], "labels": {stage: "Vorschule"}}
+    eff = effective_request(_refine({"frame": recorded}, frame={"labels": {stage: "Vorschulgruppe"}}))
+    assert eff.frame.educational_context_uri == [stage]
+    assert eff.frame.labels == {stage: "Vorschulgruppe"}

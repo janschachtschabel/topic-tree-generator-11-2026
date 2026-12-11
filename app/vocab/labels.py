@@ -4,7 +4,7 @@ Rebuild the snapshot with `uv run python -m scripts.build_vocab_snapshot`.
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -30,24 +30,33 @@ def _normalize(uri: str) -> str:
     return uri
 
 
-def label(uri: str) -> str | None:
-    """German prefLabel for a vocabulary URI, or None if unknown."""
+def label(uri: str, caller: Mapping[str, str] | None = None) -> str | None:
+    """Label for a vocabulary URI: the caller's own (`frame.labels`) first, then the German prefLabel of the
+    bundled snapshot; None if neither knows it."""
     if not uri:
         return None
-    return _snapshot()[0].get(_normalize(uri))
+    return caller_label(uri, caller) or _snapshot()[0].get(_normalize(uri))
 
 
-def is_known(uri: str) -> bool:
-    return label(uri) is not None
+def caller_label(uri: str, caller: Mapping[str, str] | None) -> str | None:
+    """The caller's own label for `uri` (`frame.labels`), matched like snapshot URIs (http/https, trailing slash)."""
+    if not caller:
+        return None
+    key = _normalize(uri)
+    return next((name for given, name in caller.items() if _normalize(given) == key), None)
 
 
-def resolve_labels(uris: Iterable[str]) -> dict[str, str]:
-    """Map every known URI in `uris` to its German prefLabel (preserving insertion order)."""
+def is_known(uri: str, caller: Mapping[str, str] | None = None) -> bool:
+    return label(uri, caller) is not None
+
+
+def resolve_labels(uris: Iterable[str], caller: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Map every known URI in `uris` to its label (see `label`), preserving insertion order."""
     resolved: dict[str, str] = {}
     for uri in uris:
         if uri in resolved:
             continue
-        name = label(uri)
+        name = label(uri, caller)
         if name is not None:
             resolved[uri] = name
     return resolved

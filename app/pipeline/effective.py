@@ -156,8 +156,10 @@ def effective_request(req: TopicTreeRequestV2, settings: Settings | None = None)
             updates["options"] = options.model_copy(
                 update={"assign_only": sent_assign_only and req.options.assign_only}
             )
-        if "frame" in sent and not any(req.frame.model_dump().values()) and generation.frame is not None:
-            updates["frame"] = generation.frame
+        if "frame" in sent and not req.frame.has_uris() and generation.frame is not None:
+            # Labels sent alone rename values of the inherited frame; they do not replace it.
+            labels = {**generation.frame.labels, **req.frame.labels}
+            updates["frame"] = generation.frame.model_copy(update={"labels": labels})
 
     merged = req.model_copy(update=updates) if updates else req
     inherited_shape = generation.shape if generation is not None else None
