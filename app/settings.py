@@ -77,6 +77,9 @@ class Settings(BaseSettings):
     # Upper bound for one request body (413 above it); generous enough for a large inline curriculum.
     max_request_bytes: int = Field(32 * 1024 * 1024, ge=1024)
 
+    # Candidates of options.auto_metadata for an empty frame field: the bundled OEH vocabulary, or none at all
+    # (then only a multi-valued frame offers candidates, e.g. from a customer's own vocabulary).
+    auto_metadata_default_vocab: Literal["oeh", "none"] = "oeh"
     # Directory of the named context presets (`*.json`); empty means the presets bundled in app/presets/data.
     presets_dir: Path | None = None
 

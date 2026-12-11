@@ -206,6 +206,7 @@ Alle Einstellungen werden aus Umgebungsvariablen oder `.env` gelesen und haben S
 | `MAX_INPUT_NODES` | `10000`* | Höchstzahl Knoten eines mitgesendeten Baums (`current_tree`, `folders`, jeweils mit allen Ebenen); darüber 422 `INPUT_TOO_LARGE`. *Ohne Angabe wächst er auf den größten Baum, den die Formgrenzen erlauben (z. B. 168.420 bei Tiefe 4). |
 | `MAX_REQUEST_BYTES` | `33554432` | Höchstgröße des Request-Bodys in Bytes (32 MiB); größere erhalten `413 REQUEST_TOO_LARGE`. |
 | `PRESETS_DIR` | *(leer)* | Verzeichnis der benannten Einsatzkontexte (`preset`), je Kontext eine `<name>.json`. Leer = die mitgelieferten unter `app/presets/data`. Eine fehlerhafte Datei verhindert den Start. |
+| `AUTO_METADATA_DEFAULT_VOCAB` | `oeh` | Kandidaten von `options.auto_metadata` für leere `frame`-Felder: `oeh` (mitgeliefertes OEH-Vokabular) oder `none` (nur ein mehrwertiger `frame` liefert Kandidaten, etwa aus einem eigenen Vokabular). |
 | `LOG_LEVEL` | `INFO` | Log-Stufe (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
 | `LOG_FORMAT` | `json` | `json` für Container- und Produktions-Logs, `text` für gut lesbare lokale Logs. |
 | `UI_ENABLED` | `true` | Schaltet die eingebaute Test-Oberfläche unter `/ui/` ein (`true`) oder vollständig ab (`false`). |

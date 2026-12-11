@@ -185,3 +185,66 @@ def test_node_description_with_line_breaks_stays_on_one_line() -> None:
     assign_missing_keys(roots)
     line = _node_line(roots[0], roots)
     assert "\n" not in line
+
+
+CUSTOMER_A = "https://vocab.kunde.example/rollen/pflegefachkraft"
+CUSTOMER_B = "https://vocab.kunde.example/rollen/praxisanleitung"
+CUSTOMER_LABELS = {CUSTOMER_A: "Pflegefachkraft", CUSTOMER_B: "Praxisanleitung"}
+
+
+async def test_customer_uris_in_a_multi_valued_frame_are_candidates_by_their_labels() -> None:
+    req = TopicTreeRequestV2.model_validate(
+        {
+            "mode": "create",
+            "use_case": "topic",
+            "topic": "Wundversorgung",
+            "frame": {
+                "discipline_uri": [BIO],
+                "educational_context_uri": [ex.SEK1],
+                "intended_end_user_role_uri": [CUSTOMER_A, CUSTOMER_B],
+                "labels": CUSTOMER_LABELS,
+            },
+            "options": {"auto_metadata": True},
+        }
+    )
+    roots = [Node(key="k-anleiten", title="Anleiten im Praxiseinsatz")]
+    llm = FakeLLM({"infer_metadata": {"nodes": [{"key": "k-anleiten", "intended_end_user_role": ["Praxisanleitung"]}]}})
+    await infer_metadata(roots, req, rc(llm))
+    prompt = llm.prompts("infer_metadata")[0]
+    assert "- Pflegefachkraft" in prompt and "- Praxisanleitung" in prompt
+    assert roots[0].properties.values("ccm:educationalintendedenduserrole") == [CUSTOMER_B]
+
+
+async def test_item_values_from_a_customer_vocabulary_narrow_nodes_when_the_frame_names_them() -> None:
+    items = [{"id": "c1", "use": ["content"], "properties": {"ccm:educationalintendedenduserrole": [CUSTOMER_A]}}]
+    req = TopicTreeRequestV2.model_validate(
+        {
+            "mode": "create",
+            "use_case": "topic",
+            "topic": "Wundversorgung",
+            "items": items,
+            "frame": {
+                "discipline_uri": [BIO],
+                "educational_context_uri": [ex.SEK1],
+                "intended_end_user_role_uri": [CUSTOMER_A, CUSTOMER_B],
+                "labels": CUSTOMER_LABELS,
+            },
+            "options": {"auto_metadata": True},
+        }
+    )
+    roots = [Node(key="k-wunde", title="Wundarten", contents=[ContentRef(id="c1")])]
+    llm = FakeLLM({})
+    await infer_metadata(roots, req, rc(llm))
+    assert llm.calls == []
+    assert roots[0].properties.values("ccm:educationalintendedenduserrole") == [CUSTOMER_A]
+
+
+async def test_without_default_vocabulary_an_empty_frame_field_gets_no_oeh_candidates() -> None:
+    req = TopicTreeRequestV2.model_validate(
+        {"mode": "create", "use_case": "topic", "topic": "Wundversorgung", "options": {"auto_metadata": True}}
+    )
+    roots = [Node(key="k-wunde", title="Wundarten")]
+    llm = FakeLLM({})
+    settings = Settings(_env_file=None, auto_metadata_default_vocab="none")
+    await infer_metadata(roots, req, RunContext(llm=llm, settings=settings, deadline=time.monotonic() + 60))
+    assert llm.calls == []
