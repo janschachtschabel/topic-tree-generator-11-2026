@@ -7,7 +7,7 @@ from app.api.examples_values import FRAME as _FRAME
 _EXAMPLES = {
     "topic_minimal": {
         "summary": "Thema, kürzester Aufruf",
-        "description": "Nur `topic` und ein Fach. Form (Ebenen, Breite) und Beschreibungslänge wählt der Dienst nach der Zielgruppe; alle übrigen Felder haben Standardwerte.",
+        "description": "Nur `topic` und ein Fach. Form (Ebenen, Breite) und Beschreibungslänge wählt der Dienst (neutral oder aus einem `preset`); alle übrigen Felder haben Standardwerte.",
         "value": {"mode": "create", "use_case": "topic", "topic": "Optik", "frame": {"discipline_uri": [_DISC]}},
     },
     "topic_full": {

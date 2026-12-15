@@ -48,7 +48,8 @@ def _out(preset_id: str, preset: Preset) -> dict[str, Any]:
     description="Die benannten Einsatzkontexte des Dienstes (`PRESETS_DIR`). Ihre `id` wählt einer im Feld `preset` "
     "von POST /v2/topic-tree; das Preset füllt dann `frame`, `hints.context`, das Ordnungsprinzip und die "
     "empfohlene Form, soweit die Anfrage sie nicht selbst setzt (bei Eingaben mit eigener Struktur: Tiefe aus der "
-    "Eingabe, Ordnungsprinzip nur als Empfehlung). Zugang wie bei POST /v2/topic-tree.",
+    "Eingabe, Ordnungsprinzip nur als Empfehlung). Zugang wie bei POST /v2/topic-tree; hinter der b-api prüft die "
+    "b-api das Delegations-Token, der Dienst selbst nur dessen Form (die Liste ist nicht vertraulich).",
     tags=["Themenbaum v2"],
     response_class=JSONResponse,
     responses={
@@ -60,6 +61,6 @@ async def list_presets(
     request: Request, _: Annotated[HTTPAuthorizationCredentials | None, Security(_bearer)] = None
 ) -> JSONResponse:
     settings = getattr(request.app.state, "settings", None) or get_settings()
-    resolve_caller(request.headers, settings)  # same access rule as POST /v2/topic-tree
+    resolve_caller(request.headers, settings)  # same access rule as POST; the b-api validates bdt_ tokens
     presets = presets_in(settings.presets_dir)
     return JSONResponse({"presets": [_out(preset_id, presets[preset_id]) for preset_id in sorted(presets)]})

@@ -139,7 +139,8 @@ class Metadata(_Out):
     version: str = Field(description="Version des Baums (v1, v2, …); steigt mit jedem refine")
     based_on: str | None = Field(None, description="Version, auf der dieser Baum aufbaut")
     vocab_labels: dict[str, str] = Field(
-        default_factory=dict, description="Deutsche Bezeichnungen der verwendeten Vokabular-URIs"
+        default_factory=dict,
+        description="Bezeichnungen der verwendeten Vokabular-URIs (frame.labels, sonst deutsch aus dem OEH-Vokabular)",
     )
     generation: Generation = Field(
         description="Wirksame Vorgaben dieses Laufs; für den nächsten refine als current_tree.generation zurückgeben"

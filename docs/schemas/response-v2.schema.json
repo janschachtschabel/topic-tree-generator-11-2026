@@ -558,7 +558,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Deutsche Bezeichnungen der verwendeten Vokabular-URIs",
+          "description": "Bezeichnungen der verwendeten Vokabular-URIs (frame.labels, sonst deutsch aus dem OEH-Vokabular)",
           "title": "Vocab Labels",
           "type": "object"
         },

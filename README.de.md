@@ -250,7 +250,8 @@ Jedes Feld von Anfrage und Antwort mit Typ, Standard und Bedeutung steht in
 |---|---|---|
 | `mode` | ja | `create` (neuer Baum) oder `refine` (`current_tree` ändern) |
 | `use_case` | ja | Gerüst des Baums: `topic`, `document`, `folders` oder `contents` |
-| `frame` | ja | Fach, Bildungsstufe und Zielgruppe als SkoHub-URIs (Listen dürfen leer sein) |
+| `preset` | nein | Benannter Einsatzkontext (`GET /v2/presets`), füllt Rahmen, Zweck, Ordnung und Form, soweit nicht gesendet |
+| `frame` | nein | Fach, Bildungsstufe und Zielgruppe als Vokabular-URIs, optional `labels`; leer = neutral |
 | `topic` | bei `topic` | Thema als Text; sonst grenzt es den Umfang ein und benennt den Baum |
 | `items` / `items_ref` | je nach Fall | Materialien und Dokumente; jeweils mit einer Rolle in `use` (`structure`, `content`, beides, keine), optional `fulltext` (Text oder `ref`) und `path` |
 | `folders`, `folders_use` | bei `folders` | Bestehender Ordnerbaum (`title`, `items`, `subcollections`); `folders_use` ist seine Rolle in anderen Use Cases |

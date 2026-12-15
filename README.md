@@ -244,7 +244,8 @@ Every field of request and response, with type, default and meaning, is listed i
 |---|---|---|
 | `mode` | yes | `create` (new tree) or `refine` (change `current_tree`) |
 | `use_case` | yes | Backbone of the tree: `topic`, `document`, `folders` or `contents` |
-| `frame` | yes | Subject, educational context and target group as SkoHub URIs (may be empty lists) |
+| `preset` | no | Named deployment context (`GET /v2/presets`) that fills frame, purpose, order and shape where not sent |
+| `frame` | no | Subject, educational context and target group as vocabulary URIs, optional `labels`; empty = neutral |
 | `topic` | for `topic` | Topic text; elsewhere it narrows the scope and names the tree |
 | `items` / `items_ref` | depends | Materials and documents; each with a role in `use` (`structure`, `content`, both, none), optional `fulltext` (text or `ref`) and `path` |
 | `folders`, `folders_use` | for `folders` | Existing folder tree (`title`, `items`, `subcollections`); `folders_use` is its role elsewhere |

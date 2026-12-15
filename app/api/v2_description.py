@@ -101,7 +101,7 @@ der Dienst aus `current_tree.generation`.
 | `options.improve` | `false` | nur `folders`: Ordner verbessern; jede Umsetzung steht in `changes` (`source: service`) |
 | `options.auto_metadata` | `false` | Fach, Stufe und Zielgruppe je Knoten verengen, wenn `frame` leer oder mehrwertig ist |
 | `options.assign_only` | `false` | nur `refine`: nur einsortieren, Knoten bleiben unverändert |
-| `shape` | bei `topic` nach Zielgruppe, sonst nach Eingabe | `depth` (1–3), `main_topics` und `children` als Bereich, `extra_topics` (nur `topic`) |
+| `shape` | bei `topic` aus `preset`, sonst neutral (3 Ebenen, 5–15, 3–8); bei Eingaben nach Eingabe | `depth` (1–3), `main_topics` und `children` als Bereich, `extra_topics` (nur `topic`) |
 | `hints` | – | `context`, `include`, `exclude`, `order`, `description_length` (Wörter), `language` |
 
 ### 5. Antwort

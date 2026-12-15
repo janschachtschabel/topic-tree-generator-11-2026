@@ -194,6 +194,17 @@ def _post_process(req: TopicTreeRequestV2, rc: RunContext, result: StrategyResul
         rc.warn(warning.code, warning.message, warning.key, warning.step)
 
 
+def _strategy(req: TopicTreeRequestV2, strategies: Mapping[UseCase, Strategy] | None) -> Strategy:
+    strategy = (
+        refine.build
+        if req.mode == Mode.refine
+        else (STRATEGIES if strategies is None else strategies).get(req.use_case)
+    )
+    if strategy is None:
+        raise ApiError(501, "NOT_IMPLEMENTED", f"use_case '{req.use_case}' ist noch nicht umgesetzt.")
+    return strategy
+
+
 async def run(
     req: TopicTreeRequestV2, rc: RunContext, strategies: Mapping[UseCase, Strategy] | None = None
 ) -> TopicTreeResponseV2:
@@ -212,12 +223,7 @@ async def run(
     # Checked on the sent request (so defaults are not reported), but with the inherited options of a refine.
     warn_unused_inputs(req, rc, options=merged.options)
     req = merged
-    if req.mode == Mode.refine:
-        strategy: Strategy | None = refine.build
-    else:
-        strategy = (strategies if strategies is not None else STRATEGIES).get(req.use_case)
-    if strategy is None:
-        raise ApiError(501, "NOT_IMPLEMENTED", f"use_case '{req.use_case}' ist noch nicht umgesetzt.")
+    strategy = _strategy(req, strategies)
     rc.preset_order = preset_order(req, rc.settings)
     rc.context, unknown = build_context_block(req, explicit=rc.explicit_shape, preset_order=rc.preset_order)
     for uri in unknown:
