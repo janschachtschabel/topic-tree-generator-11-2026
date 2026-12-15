@@ -12,6 +12,7 @@
   const state = {
     task: "topic",
     presets: [],
+    contexts: [],
     vocabIndex: {},
     disciplineUris: [],
     lockedKeys: new Set(),
@@ -126,12 +127,14 @@
   function refresh() {
     F().syncVisibility(state);
     renderChips();
-    if (state.jsonOverride) return;
+    let payload = null;
     try {
-      $("f-json").value = JSON.stringify(window.TopicTreePayload.build(F().readForm(state)), null, 2);
+      payload = window.TopicTreePayload.build(F().readForm(state));
     } catch (err) {
-      $("f-json").value = `// ${errorText(err)}`;
+      if (!state.jsonOverride) $("f-json").value = `// ${errorText(err)}`;
     }
+    window.TopicTreeCtxHints.apply(state, $, t, payload);
+    if (payload && !state.jsonOverride) $("f-json").value = JSON.stringify(payload, null, 2);
   }
 
   function applyPreset(preset) {

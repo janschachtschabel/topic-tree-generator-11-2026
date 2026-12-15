@@ -118,7 +118,6 @@
       folderOutline: $("f-folder-outline").value,
       currentTree: state.currentTree,
       feedback: { text: $("f-fb-text").value, locked: csv($("f-fb-locked").value), rows: state.changes.rows() },
-      limits: state.limits,
     };
   }
 

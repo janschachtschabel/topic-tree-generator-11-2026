@@ -23,25 +23,16 @@
   const isSet = (value) => value !== null && value !== undefined && value !== "";
 
   /** `onBase`: a refine sends the extra topics even when empty, else the service would inherit the base's. */
-  function buildShape(shape, limits, onBase) {
+  function buildShape(shape, onBase) {
     const s = shape || {};
-    const cap = (limits && limits.max_nodes_per_level) || 20;
     if (isSet(s.mainMin) && isSet(s.mainMax) && s.mainMin > s.mainMax) throw fail("err.mainRange");
     if (isSet(s.childMin) && isSet(s.childMax) && s.childMin > s.childMax) throw fail("err.childRange");
     const out = {};
     if (isSet(s.depth)) out.depth = s.depth;
-    if (isSet(s.mainMin) || isSet(s.mainMax)) {
-      out.main_topics = {
-        min: isSet(s.mainMin) ? s.mainMin : Math.min(6, s.mainMax),
-        max: isSet(s.mainMax) ? s.mainMax : Math.min(cap, Math.max(12, s.mainMin)),
-      };
-    }
-    if (isSet(s.childMin) || isSet(s.childMax)) {
-      out.children = {
-        min: isSet(s.childMin) ? s.childMin : Math.min(3, s.childMax),
-        max: isSet(s.childMax) ? s.childMax : Math.min(cap, Math.max(8, s.childMin)),
-      };
-    }
+    // A single bound goes out alone: the service completes the other one from the preset, the base or its default.
+    const range = (min, max) => ({ ...(isSet(min) ? { min } : {}), ...(isSet(max) ? { max } : {}) });
+    if (isSet(s.mainMin) || isSet(s.mainMax)) out.main_topics = range(s.mainMin, s.mainMax);
+    if (isSet(s.childMin) || isSet(s.childMax)) out.children = range(s.childMin, s.childMax);
     const extras = [...(s.extraGeneral ? ["general"] : []), ...(s.extraMethodology ? ["methodology"] : [])];
     if (extras.length || (onBase && Object.keys(out).length)) out.extra_topics = extras;
     return Object.keys(out).length ? out : undefined;
@@ -248,7 +239,7 @@
     const topicSent = form.task === "topic" || (extras.topicFrame && ["document", "contents", "folders"].includes(form.task));
     if (topicSent && topic) payload.topic = topic;
     collectItems(form, payload);
-    const shape = buildShape(form.shape, form.limits, form.task === "refine");
+    const shape = buildShape(form.shape, form.task === "refine");
     if (shape && form.task !== "assign") payload.shape = shape; // sorting in never reshapes the tree
     payload.hints = buildHints(form.hints);
     const generation = onBase ? form.currentTree.generation : null;

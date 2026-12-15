@@ -2,7 +2,7 @@
 
 > 🇩🇪 Deutsche Fassung: [`../de/steckbrief.md`](../de/steckbrief.md) (authoritative for the T6 handover) · Operations, runbook and measurements: [operations guide][ops]
 
-As of: **15.12.2026** · Version: **`3.1.2`** (GitHub; GitLab release `0.6.2`) · Repository: [GitLab, branch `v2`][repo]
+As of: **15.12.2026** · Version: **`3.1.3`** (GitHub; GitLab release `0.6.3`) · Repository: [GitLab, branch `v2`][repo]
 
 Status: `present` / `verified` (implemented, backed by tests) · `not present` · `being clarified` / `follow-up` (open before handover to T6)
 
@@ -13,14 +13,14 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 | **Service** | `topic-tree` (Themenbaum-Dienst) |
 | **Functionality / short description** | Generates topic trees (collection structures) for educational content: from a topic, a structure document such as a curriculum, from folders and files or from unstructured contents. Drafts can be developed further with feedback; contents are assigned to the nodes. |
 | **Capabilities / use cases** | • `topic`: tree from a topic<br>• `document`: tree from a structure document (e.g. curriculum)<br>• `folders`: tree from folders and files<br>• `contents`: tree from unstructured contents<br>• `refine`: revise a tree (text feedback or targeted changes `add`/`remove`/`move`/`edit`/`split` …)<br>• `describe`: new node descriptions with the tree as context<br>• `assign_only`: sort contents into an existing tree (also repository collections, `nodeId` kept)<br>• Content assignment with confidence<br>• Vocabulary classification (SkoHub URIs)<br>• Deployment contexts (`preset`: school, university, Kita, adult education, organisation, editorial team; `GET /v2/presets`), neutral without context<br>• Own vocabularies via `frame.labels`<br>• Combinations (e.g. topic + document + contents) |
-| **Stable version** | `present` (GitLab tag `0.6.2`, image + chart `0.6.2` from GitLab CI; built from GitHub `3.1.2` (tag `v3.1.2`, image + chart on GHCR), GitLab and GitHub number separately) |
+| **Stable version** | `present` (GitLab tag `0.6.3`, image + chart `0.6.3` from GitLab CI; built from GitHub `3.1.3` (tag `v3.1.3`, image + chart on GHCR), GitLab and GitHub number separately) |
 | **Technical owner** | Jan Schachtschabel · deputy `being clarified` |
 | **Jira** | `present` (WLO-87) |
 | **Autodeployment** | `being clarified` (`delete-pod` prepared, commented out: the project has no access to the component; T6 has to grant access, agent and namespace) |
-| **Deployment status** | `external` (Docker test instance) · `staging` (`0.4.0`, upgrade to `0.6.2` prepared) · `prod` (pending) |
-| **Repository** | `present` ([GitLab][repo], branches `v2` and `main` at GitHub `3.1.2`; developed on GitHub, mirrored) |
+| **Deployment status** | `external` (Docker test instance) · `staging` (`0.4.0`, upgrade to `0.6.3` prepared) · `prod` (pending) |
+| **Repository** | `present` ([GitLab][repo], branches `v2` and `main` at GitHub `3.1.3`; developed on GitHub, mirrored) |
 | **OpenAPI spec** | `present` (`GET /openapi.json`, `/docs`, `/redoc`; [API reference][api]) |
-| **Pipeline and Git tags** | `present` ([`.gitlab-ci.yml`][gitlabci]; lint, tests, Helm lint; per branch image `:<branch-slug>` + chart `0.0.0-<slug>`, per tag image + chart with the version from the GitLab tag (`0.6.2`); no `latest`) |
+| **Pipeline and Git tags** | `present` ([`.gitlab-ci.yml`][gitlabci]; lint, tests, Helm lint; per branch image `:<branch-slug>` + chart `0.0.0-<slug>`, per tag image + chart with the version from the GitLab tag (`0.6.3`); no `latest`) |
 | **Endpoints** | `present` (public: `POST /v2/topic-tree`, `GET /v2/presets`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; infrastructure: `/_ping`, `/health`, `/ready`, `/metrics`) |
 | **Endpoints on two ports** | `present` (`8000` public; `9000` internal: `/health`, `/ready`, `/metrics`) |
 | **Headers / content types** | `verified` (JSON only; `Authorization: Bearer bdt_…`, `b3`/`X-B3-*`, `x-client-trace-id`; success always `200`, no 201/202/204; no personal GET responses, so no `Cache-Control` needed) |
@@ -97,7 +97,7 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 ## Open before handover to T6
 
 - b-api: set up proxy `topic-tree` + route `topic-tree-generator` (incl. `GET /v2/presets`)
-- Staging: upgrade to `0.6.2` (delete the Deployment once with `--cascade=orphan`), cost measurement
+- Staging: upgrade to `0.6.3` (delete the Deployment once with `--cascade=orphan`), cost measurement
 - T6: namespaces for the NetworkPolicy, access to the `delete-pod` component, agent and namespace, registry path (`projects/wlo` or `community`), name a deputy, decide who triggers updates
 
 [repo]: https://scm.edu-sharing.com/edu-sharing/projects/wlo/topic-tree-generator/-/tree/v2
