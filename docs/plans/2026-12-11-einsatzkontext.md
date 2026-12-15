@@ -131,11 +131,11 @@ Erledigt (11.12.2026, nach diesem Plan):
 - [x] Vergleichslauf ohne Kontext, Grundschule, Hochschule, Organisation:
       [`docs/measurements/2026-12-11-einsatzkontext-vergleich.md`](../measurements/2026-12-11-einsatzkontext-vergleich.md).
 - [x] Commits je Aufgabe.
+- [x] Test-UI: Auswahl „Einsatzkontext“ (GitHub, Commit `feat(ui): choose a deployment context preset in the test UI`).
 
 Offen:
 - Vergleichslauf mit der Produktionsroute wiederholen (auf Staging nur `gpt-4o-mini` erreichbar).
 - Gleiches Kontextformat in compendious-text-generator (Prompts „für Lehrkräfte“) und contentjudge (`context` noch
   experimentell).
 - Bezeichnungen aus Kunden-Vokabularen abrufen (SKOS, nur von freigegebenen Hosts), statt sie mitzuschicken.
-- Test-UI: Preset-Auswahl.
 - Die b-api muss `GET /v2/presets` für Plattform-Aufrufer weiterreichen.

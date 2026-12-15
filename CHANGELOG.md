@@ -35,9 +35,9 @@ Changed
 - `frame` is optional (default empty); a refine without `frame` inherits it like one with an empty `frame`.
 - `options.auto_metadata` accepts candidates and item values from caller vocabularies (multi-valued `frame` with
   `frame.labels`) instead of dropping URIs the bundled snapshot does not know.
-
-- Test UI: an "Einsatzkontext" select sends `preset` (filled from the service's presets); the audience select says
-  "keine Angabe" instead of promising teachers; the Kita example uses `preset: "elementarbereich"` for its 2 levels.
+- Test UI: an "Einsatzkontext" select sends `preset` (filled from the service's presets); on refine the base's preset
+  is loaded, only sent when changed, and "keiner" sends `null` to drop it. The audience select says "keine Angabe"
+  instead of promising teachers; the Kita example uses `preset: "elementarbereich"` for its 2 levels.
 
 The frozen v1 endpoints are unchanged (E7).
 

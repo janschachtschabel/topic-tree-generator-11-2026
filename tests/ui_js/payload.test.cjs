@@ -279,3 +279,10 @@ test("a refine does not resend the preset its base was made with", () => {
   assert.equal("preset" in B.build(form({ task: "refine", currentTree: base, preset: "hochschule" })), false);
   assert.equal(B.build(form({ task: "refine", currentTree: base, preset: "schule" })).preset, "schule");
 });
+
+test("choosing no deployment context on a base with a preset sends null, so the service drops it", () => {
+  const base = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic", preset: "hochschule" } };
+  assert.equal(B.build(form({ task: "refine", currentTree: base, preset: "" })).preset, null);
+  const plain = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic" } };
+  assert.equal("preset" in B.build(form({ task: "refine", currentTree: plain, preset: "" })), false);
+});

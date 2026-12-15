@@ -288,6 +288,8 @@
     if (shape && form.task !== "assign") payload.shape = shape; // sorting in never reshapes the tree
     payload.hints = buildHints(form.hints);
     const generation = onBase ? form.currentTree.generation : null;
+    // An omitted preset is inherited on a base; "none" in the form must drop it explicitly.
+    if (generation && generation.preset && !payload.preset) payload.preset = null;
     payload.options = buildOptions(form.options, form.task, generation);
     if (generation) inheritUnchanged(payload, generation);
     return payload;
