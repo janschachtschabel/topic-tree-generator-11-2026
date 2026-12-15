@@ -244,3 +244,65 @@ def test_structure_inputs_keep_their_depth_instead_of_the_presets() -> None:
     assert eff.frame.educational_context_uri == [_KITA]  # frame and purpose still come from the preset
     sent = effective_request(_req({**data, "shape": {"depth": 2}}), Settings(_env_file=None))
     assert sent.shape.depth == 2  # the caller's own depth always wins
+
+
+def _recorded(preset: str, **create) -> dict:
+    """The generation a create with `preset` records (frame, hints and shape as the service applied them)."""
+    eff = effective_request(_req({"mode": "create", "use_case": "topic", "topic": "Optik", "preset": preset, **create}))
+    return {"preset": preset, **eff.model_dump(mode="json", include={"frame", "hints", "shape"})}
+
+
+def test_switching_the_preset_on_refine_replaces_the_old_presets_values() -> None:
+    eff = effective_request(_refine(_recorded("hochschule"), preset="organisation"))
+    assert eff.preset == "organisation"
+    assert eff.frame.educational_context_uri == []
+    assert eff.hints.context.startswith("Organisatorische Sammlung")
+    assert eff.shape.depth == 2
+    assert preset_order(eff) == "Aufgaben, Prozesse oder Anwendungsfelder, darunter Themen"
+
+
+def test_a_null_preset_on_refine_drops_the_old_presets_values() -> None:
+    eff = effective_request(_refine(_recorded("hochschule"), preset=None))
+    assert eff.preset is None
+    assert eff.frame.educational_context_uri == []
+    assert eff.hints.context is None
+    assert eff.shape.depth == 3
+    assert preset_order(eff) is None
+
+
+def test_switching_the_preset_keeps_what_the_caller_set_on_the_base() -> None:
+    physics = "http://w3id.org/openeduhub/vocabs/discipline/460"
+    recorded = _recorded("elementarbereich", frame={"discipline_uri": [physics]}, hints={"context": "Waldkita"})
+    eff = effective_request(_refine(recorded, preset="schule"))
+    assert eff.frame.discipline_uri == [physics]
+    assert eff.hints.context == "Waldkita"
+    assert eff.frame.educational_context_uri == ["http://w3id.org/openeduhub/vocabs/educationalContext/schule"]
+    assert eff.shape.depth == 3
+
+
+def test_a_newly_sent_label_wins_over_an_inherited_one_spelled_differently() -> None:
+    from app.vocab.labels import label
+
+    stage = "https://vocab.kunde.example/stufen/vorschule"
+    recorded = {"educational_context_uri": [stage], "labels": {stage: "Alt"}}
+    eff = effective_request(_refine({"frame": recorded}, frame={"labels": {stage + "/": "Neu"}}))
+    assert label(stage, eff.frame.labels) == "Neu"
+
+
+def test_a_frame_sent_with_uris_on_refine_keeps_the_inherited_labels() -> None:
+    from app.vocab.labels import label
+
+    stage = "https://vocab.kunde.example/stufen/vorschule"
+    recorded = {"educational_context_uri": [stage], "labels": {stage: "Vorschule"}}
+    eff = effective_request(_refine({"frame": recorded}, frame={"educational_context_uri": [stage]}))
+    assert label(stage, eff.frame.labels) == "Vorschule"
+
+
+def test_a_presets_extra_topics_survive_a_partly_sent_shape(tmp_path) -> None:
+    preset = {"name": "Mit Allgemeines", "shape": {"depth": 2, "extra_topics": ["general"]}}
+    (tmp_path / "extra.json").write_text(__import__("json").dumps(preset), encoding="utf-8")
+    settings = Settings(_env_file=None, presets_dir=tmp_path)
+    data = {"mode": "create", "use_case": "topic", "topic": "X", "preset": "extra", "shape": {"depth": 3}}
+    eff = effective_request(_req(data), settings)
+    assert eff.shape.depth == 3
+    assert [e.value for e in eff.shape.extra_topics] == ["general"]

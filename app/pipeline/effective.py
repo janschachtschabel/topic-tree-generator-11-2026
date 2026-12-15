@@ -16,8 +16,9 @@ from app.pipeline.inputs_block import folders_shape_tree
 from app.pipeline.run_context import ExplicitShape
 from app.presets import Preset, presets_in
 from app.schemas.common import ItemUse, UseCase
-from app.schemas.request_v2 import ChildRange, Frame, MainRange, Shape, TopicTreeRequestV2
+from app.schemas.request_v2 import ChildRange, Frame, GenerationIn, MainRange, Shape, TopicTreeRequestV2
 from app.settings import Settings
+from app.vocab.labels import merge_labels
 
 # Without a preset: no target group is assumed (formerly the rule for "Schule / Hochschule / default").
 _NEUTRAL_SHAPE = Shape(depth=3, main_topics=MainRange(min=5, max=15), children=ChildRange(min=3, max=8))
@@ -130,6 +131,8 @@ def _resolve_shape(
     updates = {}
     if "depth" not in sent:
         updates["depth"] = base.depth
+    if "extra_topics" not in sent:
+        updates["extra_topics"] = base.extra_topics
     for name in ("main_topics", "children"):
         updates[name] = (
             _complete_range(getattr(req.shape, name), getattr(base, name)) if name in sent else getattr(base, name)
@@ -155,7 +158,7 @@ def _with_preset(req: TopicTreeRequestV2, merged: TopicTreeRequestV2, preset: Pr
         for name in Frame.URI_FIELDS
         if not getattr(merged.frame, name) and name not in frame_sent
     }
-    frame_updates["labels"] = {**preset.frame.labels, **merged.frame.labels}
+    frame_updates["labels"] = merge_labels(preset.frame.labels, merged.frame.labels)
     hints_sent = req.hints.model_fields_set if "hints" in req.model_fields_set else set()
     hint_updates = {}
     context = preset.hints.context
@@ -176,6 +179,27 @@ def _preset(name: str | None, settings: Settings | None) -> Preset | None:
     return presets_in(settings.presets_dir if settings else None).get(name) if name else None
 
 
+def _without_preset(generation: GenerationIn, req: TopicTreeRequestV2, settings: Settings | None) -> GenerationIn:
+    """A refine that sends another preset (or null) drops what the old one put into the recorded generation, so the
+    new one (or the neutral default) applies; values the caller set on the base differ from the old preset's and stay."""
+    old = _preset(generation.preset, settings)
+    updates: dict = {}
+    if old is not None and generation.frame is not None:
+        cleared = {
+            name: []
+            for name in Frame.URI_FIELDS
+            if getattr(old.frame, name) and getattr(generation.frame, name) == getattr(old.frame, name)
+        }
+        updates["frame"] = generation.frame.model_copy(update=cleared)
+    if old is not None and generation.hints is not None and old.hints.context == generation.hints.context:
+        updates["hints"] = generation.hints.model_copy(update={"context": None})
+    if generation.shape is not None:
+        recorded = _clamp_shape(generation.shape, settings).model_dump()
+        if recorded == recommended_shape(req, settings, old).model_dump():
+            updates["shape"] = None
+    return generation.model_copy(update=updates)
+
+
 def preset_order(req: TopicTreeRequestV2, settings: Settings | None = None) -> str | None:
     """The preset's order principle, when the request (or the inherited generation) names none of its own.
 
@@ -191,6 +215,8 @@ def effective_request(req: TopicTreeRequestV2, settings: Settings | None = None)
     generation = req.current_tree.generation if req.current_tree else None
     sent = req.model_fields_set
     updates: dict = {}
+    if generation is not None and "preset" in sent and req.preset != generation.preset:
+        generation = _without_preset(generation, req, settings)
     if generation is not None:
         if "topic" not in sent and generation.topic:
             updates["topic"] = generation.topic
@@ -205,10 +231,12 @@ def effective_request(req: TopicTreeRequestV2, settings: Settings | None = None)
             updates["options"] = options.model_copy(
                 update={"assign_only": sent_assign_only and req.options.assign_only}
             )
-        if not req.frame.has_uris() and generation.frame is not None:
-            # Labels sent alone rename values of the inherited frame; they do not replace it.
-            labels = {**generation.frame.labels, **req.frame.labels}
-            updates["frame"] = generation.frame.model_copy(update={"labels": labels})
+        if generation.frame is not None:
+            # Labels sent alone rename values of the inherited frame; a frame with URIs replaces it but keeps its labels.
+            kept = req.frame if req.frame.has_uris() else generation.frame
+            updates["frame"] = kept.model_copy(
+                update={"labels": merge_labels(generation.frame.labels, req.frame.labels)}
+            )
 
     merged = req.model_copy(update=updates) if updates else req
     preset = _preset(merged.preset, settings)

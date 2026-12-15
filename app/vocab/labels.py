@@ -46,6 +46,16 @@ def caller_label(uri: str, caller: Mapping[str, str] | None) -> str | None:
     return next((name for given, name in caller.items() if _normalize(given) == key), None)
 
 
+def merge_labels(*layers: Mapping[str, str]) -> dict[str, str]:
+    """Merge label maps, later layers winning; keys that differ only in spelling (http/https, trailing slash) count
+    as the same URI, so an older spelling cannot shadow a newer label."""
+    merged: dict[str, tuple[str, str]] = {}
+    for layer in layers:
+        for uri, name in layer.items():
+            merged[_normalize(uri)] = (uri, name)
+    return dict(merged.values())
+
+
 def is_known(uri: str, caller: Mapping[str, str] | None = None) -> bool:
     return label(uri, caller) is not None
 

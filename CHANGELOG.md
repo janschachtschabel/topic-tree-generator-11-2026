@@ -33,10 +33,15 @@ Changed
   "unternehmen", …): without `shape` it comes from the preset, else the neutral default (3 levels, 5–15 main
   topics, 3–8 children). Callers that relied on the Kita or organisation shapes send `preset`.
 - `frame` is optional (default empty); a refine without `frame` inherits it like one with an empty `frame`.
+- Refine with another `preset` (or `null`) replaces what the old preset put into the recorded frame, context and
+  shape; values the caller set on the base stay. Labels merge per URI (http/https and trailing slash count as the same
+  URI, newer wins), also when the refine sends a frame with URIs. A preset's `extra_topics` survive a partly sent
+  `shape`. `current_tree.generation.preset` must match the preset name pattern.
 - `options.auto_metadata` accepts candidates and item values from caller vocabularies (multi-valued `frame` with
   `frame.labels`) instead of dropping URIs the bundled snapshot does not know.
 - Test UI: an "Einsatzkontext" select sends `preset` (filled from the service's presets); on refine the base's preset
-  is loaded, only sent when changed, and "keiner" sends `null` to drop it. The audience select says "keine Angabe"
+  is loaded, only sent when changed, and "keiner" sends `null` to drop it. With a preset, empty frame lists are left
+  out so that the preset can fill them. The audience select says "keine Angabe"
   instead of promising teachers; the Kita example uses `preset: "elementarbereich"` for its 2 levels.
 
 The frozen v1 endpoints are unchanged (E7).

@@ -510,6 +510,7 @@
         "preset": {
           "anyOf": [
             {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
               "type": "string"
             },
             {
@@ -517,7 +518,7 @@
             }
           ],
           "default": null,
-          "description": "Preset des früheren Laufs (nur zur Nachvollziehbarkeit)",
+          "description": "Preset des früheren Laufs (ein neu gesendetes ersetzt es)",
           "title": "Preset"
         },
         "frame": {

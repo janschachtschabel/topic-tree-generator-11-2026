@@ -128,7 +128,7 @@ Werte: `markdown`, `text`
 | `mode` | [`Mode`](#mode) oder null |  | – | Modus des früheren Laufs |
 | `use_case` | [`UseCase`](#usecase) oder null |  | – | Use Case des früheren Laufs |
 | `topic` | Text oder null |  | – | Thema des früheren Laufs |
-| `preset` | Text oder null |  | – | Preset des früheren Laufs (nur zur Nachvollziehbarkeit) |
+| `preset` | Text oder null |  | – | Preset des früheren Laufs (ein neu gesendetes ersetzt es) |
 | `frame` | [`Frame`](#frame) oder null |  | – | Rahmen des früheren Laufs |
 | `shape` | [`Shape`](#shape) oder null |  | – | Form des früheren Laufs |
 | `hints` | [`Hints`](#hints) oder null |  | – | Hinweise des früheren Laufs |
@@ -347,7 +347,7 @@ Werte: `general`, `methodology`
 | `schema_version` | Text |  | `"2.0"` | Version dieses Antwortformats |
 | `version` | Text | ja |  | Version des Baums (v1, v2, …); steigt mit jedem refine |
 | `based_on` | Text oder null |  | – | Version, auf der dieser Baum aufbaut |
-| `vocab_labels` | Objekt (Werte: Text) |  |  | Deutsche Bezeichnungen der verwendeten Vokabular-URIs |
+| `vocab_labels` | Objekt (Werte: Text) |  |  | Bezeichnungen der verwendeten Vokabular-URIs (frame.labels, sonst deutsch aus dem OEH-Vokabular) |
 | `generation` | [`Generation`](#generation-antwort) | ja |  | Wirksame Vorgaben dieses Laufs; für den nächsten refine als current_tree.generation zurückgeben |
 
 ### Mode (Antwort)

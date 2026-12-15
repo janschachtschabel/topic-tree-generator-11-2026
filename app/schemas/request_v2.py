@@ -135,7 +135,9 @@ class GenerationIn(RequestModel):
     mode: Mode | None = Field(None, description="Modus des früheren Laufs")
     use_case: UseCase | None = Field(None, description="Use Case des früheren Laufs")
     topic: str | None = Field(None, description="Thema des früheren Laufs")
-    preset: str | None = Field(None, description="Preset des früheren Laufs (nur zur Nachvollziehbarkeit)")
+    preset: str | None = Field(
+        None, pattern=PRESET_NAME_PATTERN, description="Preset des früheren Laufs (ein neu gesendetes ersetzt es)"
+    )
     frame: Frame | None = Field(None, description="Rahmen des früheren Laufs")
     shape: Shape | None = Field(None, description="Form des früheren Laufs")
     hints: Hints | None = Field(None, description="Hinweise des früheren Laufs")
