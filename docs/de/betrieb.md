@@ -48,7 +48,7 @@ PodDisruptionBudget und Autoscaling sind aus, bis die Umgebung sie einschaltet:
 ```shell
 helm upgrade --install topic-tree \
   oci://ghcr.io/janschachtschabel/topic-tree-generator-11-2026/charts/topic-tree \
-  --version 3.0.1 \
+  --version 3.1.0 \
   --namespace b-api-staging \
   -f values-staging.yaml
 ```
@@ -106,6 +106,12 @@ zwei Compose-Dateien (README, Abschnitt *Installation & Docker*).
   `SERVICE_API_KEYS` in ein Secret, das `config.existingSecret` nennt.
 - **Verweise (`items_ref`, `fulltext.ref`):** aus, solange `config.refAllowedHosts` leer ist. Erlaubte Hosts werden
   nur über HTTPS auf Port 443 geladen, mit `refMaxBytes` (10 MiB) und `refTimeoutSeconds` (20 s) je Verweis.
+- **Einsatzkontexte (`preset`):** ohne `config.presets` gelten die mitgelieferten (`schule`, `hochschule`, `elementarbereich`,
+  `erwachsenenbildung`, `organisation`, `redaktion`). Einträge unter `config.presets` (Name: Preset wie in einer
+  `<name>.json`, siehe [`api.md`](api.md)) werden als ConfigMap nach `/etc/topic-tree/presets` eingehängt und
+  **ersetzen** die mitgelieferten; wer sie behalten will, übernimmt sie in die Werte. Ein fehlerhaftes Preset
+  verhindert den Start des Pods (Log nennt die Datei). `config.autoMetadataDefaultVocab: none` schaltet das
+  OEH-Vokabular als Kandidatenliste von `options.auto_metadata` ab, etwa für Plattformen mit eigenen Vokabularen.
 - **Kostengrenzen:** `maxTreeDepth` (3) und `maxNodesPerLevel` (20) können Aufrufer nicht überschreiten.
 - **Fristen:** `requestTimeoutSeconds: 280`; Gunicorn beendet einen Worker nach 310 s, `terminationGracePeriod`
   ist 300. Der Proxy davor braucht ein Timeout von mindestens 310 s.
@@ -149,7 +155,7 @@ Durch den b-api-Admin (Werte aus dem Steckbrief, Abschnitt 2):
 ```shell
 kubectl -n topic-tree rollout status deploy/topic-tree
 kubectl -n topic-tree port-forward deploy/topic-tree 9000:9000 8000:8000
-curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"3.0.1","vocab_snapshot":"…"}
+curl -s localhost:9000/health    # {"status":"ok","service":"topic-tree","version":"3.1.0","vocab_snapshot":"…"}
 curl -s localhost:9000/ready     # {"status":"ready","reason":null}; sonst reason LLM_NOT_CONFIGURED
 curl -s localhost:9000/metrics | grep topic_tree_
 curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/v2/topic-tree \

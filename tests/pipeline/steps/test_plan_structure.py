@@ -185,3 +185,12 @@ async def test_extra_topics_say_what_belongs_into_them() -> None:
     plain = FakeLLM({"plan_structure": answer(6, 3, n_grand=2)})
     await plan_structure(req(copy.deepcopy(ex.TOPIC)), rc(plain), context="CTX")
     assert "fachübergreifende Grundlagen" not in plain.prompts("plan_structure")[0]
+
+
+async def test_a_preset_order_is_used_for_a_pure_topic_and_marked_as_preset() -> None:
+    llm = FakeLLM({"plan_structure": answer(6, 3, order="Prozesse", n_grand=3)})
+    context = rc(llm)
+    context.preset_order = "Aufgaben und Prozesse"
+    result = await plan_structure(req(ex.TOPIC), context, context="CTX")
+    assert "„Aufgaben und Prozesse“" in llm.prompts("plan_structure")[0]
+    assert (result.structure.order, result.structure.source) == ("Aufgaben und Prozesse", "preset")

@@ -128,3 +128,25 @@ def test_refine_of_a_tree_without_version_counts_it_as_v1() -> None:
     data["current_tree"].pop("version", None)
     meta = run(data)["metadata"]
     assert (meta["version"], meta["based_on"]) == ("v2", "v1")
+
+
+def test_caller_labels_name_customer_uris_in_metadata() -> None:
+    role = "https://vocab.kunde.example/rollen/pflegekraft"
+    data = copy.deepcopy(ex.TOPIC)
+    data["frame"]["intended_end_user_role_uri"] = [role]
+    data["frame"]["labels"] = {role: "Pflegekräfte"}
+    meta = run(data)["metadata"]
+    assert meta["target_audience"] == "Pflegekräfte"
+    assert meta["vocab_labels"][role] == "Pflegekräfte"
+    assert meta["generation"]["frame"]["labels"] == {role: "Pflegekräfte"}
+
+
+def test_without_a_role_the_audience_stays_empty_instead_of_teachers() -> None:
+    data = copy.deepcopy(ex.TOPIC)
+    data["frame"]["intended_end_user_role_uri"] = []
+    assert run(data)["metadata"]["target_audience"] == ""
+
+
+def test_generation_records_the_preset() -> None:
+    data = {**copy.deepcopy(ex.TOPIC), "preset": "schule"}
+    assert run(data)["metadata"]["generation"]["preset"] == "schule"

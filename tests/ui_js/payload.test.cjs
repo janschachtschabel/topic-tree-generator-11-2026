@@ -267,3 +267,49 @@ test("assign task: refine with assign_only, no feedback, no shape, materials req
   throwsKey(() => B.build(form({ task: "assign", currentTree: base, extras: { contentMaterials: true } })), "err.assignItemsRequired");
   throwsKey(() => B.build(form({ task: "assign", extras: { contentMaterials: true }, materialsB: "X" })), "err.currentTreeRequired");
 });
+
+test("a chosen deployment context goes out as preset, none sends no preset", () => {
+  assert.equal(B.build(form({ preset: "schule" })).preset, "schule");
+  assert.equal("preset" in B.build(form({ preset: "" })), false);
+  assert.equal("preset" in B.build(form()), false);
+});
+
+test("a refine does not resend the preset its base was made with", () => {
+  const base = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic", preset: "hochschule" } };
+  assert.equal("preset" in B.build(form({ task: "refine", currentTree: base, preset: "hochschule" })), false);
+  assert.equal(B.build(form({ task: "refine", currentTree: base, preset: "schule" })).preset, "schule");
+});
+
+test("choosing no deployment context on a base with a preset sends null, so the service drops it", () => {
+  const base = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic", preset: "hochschule" } };
+  assert.equal(B.build(form({ task: "refine", currentTree: base, preset: "" })).preset, null);
+  const plain = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic" } };
+  assert.equal("preset" in B.build(form({ task: "refine", currentTree: plain, preset: "" })), false);
+});
+
+test("with a deployment context, empty frame lists stay out so the preset can fill them", () => {
+  const p = B.build(form({ preset: "hochschule" }));
+  assert.deepEqual(p.frame, { discipline_uri: ["d"] });
+  const none = B.build(form({ preset: "schule", frame: { discipline_uri: [], educational_context_uri: [], intended_end_user_role_uri: [] } }));
+  assert.equal("frame" in none, false);
+  assert.deepEqual(B.build(form()).frame.educational_context_uri, []);
+});
+
+test("unchecking the extra topics on refine sends an empty list instead of inheriting them", () => {
+  const base = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic", shape: { depth: 3, extra_topics: ["general"] } } };
+  const p = B.build(form({ task: "refine", currentTree: base, shape: { depth: 2 } }));
+  assert.deepEqual(p.shape.extra_topics, []);
+  assert.equal("extra_topics" in B.build(form({ shape: { depth: 2 } })).shape, false);
+});
+
+test("a refine leaves an unchanged frame out, so a switched preset can replace the old preset's values", () => {
+  const ctx = "http://w3id.org/openeduhub/vocabs/educationalContext/hochschule";
+  const generation = { use_case: "topic", preset: "hochschule", frame: { discipline_uri: [], educational_context_uri: [ctx], labels: {} } };
+  const base = { collection: [{ key: "k", title: "K" }], generation };
+  const frame = { discipline_uri: [], educational_context_uri: [ctx], intended_end_user_role_uri: [] };
+  const p = B.build(form({ task: "refine", currentTree: base, frame, preset: "organisation" }));
+  assert.equal(p.preset, "organisation");
+  assert.equal("frame" in p, false);
+  const changed = B.build(form({ task: "refine", currentTree: base, frame: { ...frame, educational_context_uri: ["x"] } }));
+  assert.deepEqual(changed.frame.educational_context_uri, ["x"]);
+});

@@ -2,7 +2,7 @@
 
 > 🇬🇧 English version: [`../en/service-profile.md`](../en/service-profile.md) · Details zu Betrieb, Runbook und Messungen: [Betriebshandbuch][betrieb]
 
-Stand: **03.12.2026** · Version: **`3.0.1`** (GitHub; GitLab-Release `0.5.1`) · Repository: [GitLab, Branch `v2`][repo]
+Stand: **15.12.2026** · Version: **`3.1.0`** (GitHub; letztes GitLab-Release `0.5.1` = GitHub `3.0.1`) · Repository: [GitLab, Branch `v2`][repo]
 
 Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorhanden` · `In Klärung` / `In Nacharbeit` (vor Übergabe an T6 offen)
 
@@ -21,7 +21,7 @@ Status: `vorhanden` / `geprüft` (umgesetzt, durch Tests belegt) · `nicht vorha
 | **Repository** | `vorhanden` ([GitLab][repo], Branch `v2` und `main` auf Stand GitHub `3.0.1`; Entwicklung auf GitHub, gespiegelt) |
 | **OpenAPI Spec** | `vorhanden` (`GET /openapi.json`, `/docs`, `/redoc`; [API-Referenz][api]) |
 | **Pipeline und Git-Tags** | `vorhanden` ([`.gitlab-ci.yml`][gitlabci]; Lint, Tests, Helm-Lint; je Branch Image `:<branch-slug>` + Chart `0.0.0-<slug>`, je Tag Image + Chart mit der Version aus dem GitLab-Tag (`0.5.1`); kein `latest`) |
-| **Endpunkte** | `vorhanden` (öffentlich: `POST /v2/topic-tree`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; Infrastruktur: `/_ping`, `/health`, `/ready`, `/metrics`) |
+| **Endpunkte** | `vorhanden` (öffentlich: `POST /v2/topic-tree`, `GET /v2/presets`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; Infrastruktur: `/_ping`, `/health`, `/ready`, `/metrics`) |
 | **Endpunkte auf zwei Ports** | `vorhanden` (`8000` öffentlich; `9000` intern: `/health`, `/ready`, `/metrics`) |
 | **Header / Content-Types** | `geprüft` (nur JSON; `Authorization: Bearer bdt_…`, `b3`/`X-B3-*`, `x-client-trace-id`; Erfolg immer `200`, kein 201/202/204; keine personenbezogenen GET-Antworten, daher kein `Cache-Control` nötig) |
 | **Asynchrone Job-Endpunkte** | `geprüft` (keine, alles synchron; Hintergrund über Kestra-Flow) |

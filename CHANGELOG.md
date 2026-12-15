@@ -1,5 +1,52 @@
 # Changelog
 
+## 3.1.0 (2026-12-15)
+
+Taken over from the GitLab branch `flexibilität-bildungsstufe` (Manuel Kummerländer); no GitLab release yet.
+
+Deployment context instead of a built-in school default (plan `docs/plans/2026-12-11-einsatzkontext.md`): the service
+can serve platforms outside school (university, vocational and adult education, companies, administrations,
+editorial teams) without code changes.
+
+Added
+- `frame.labels` (`{URI: label}`): labels for vocabulary URIs, e.g. from a customer's own SKOS vocabulary. They win
+  over the bundled OEH labels, reach the prompts, `metadata.vocab_labels` and `target_audience`, and are inherited on
+  refine; labels sent alone on refine rename values of the inherited frame.
+- `preset`: named deployment contexts (`PRESETS_DIR`, one `<name>.json` each) that fill `frame`, `hints.context`,
+  the order principle and the recommended shape where the request does not set them. Inputs with their own structure
+  (`document`, `folders`, `contents`) keep their depth, and there the preset's order is only a recommendation; it
+  never lands in `hints.order`. `structure.source` gains the value `preset`. Bundled: `schule`, `hochschule`,
+  `elementarbereich`, `erwachsenenbildung`, `organisation`, `redaktion`. Unknown name: 422 `PRESET_UNKNOWN`; a broken
+  preset file stops the start. `metadata.generation.preset` records the preset.
+- `GET /v2/presets`: lists the presets with `id`, `name`, `description` and the values they set (access as for
+  `POST /v2/topic-tree`; the b-api must route the path for platform callers).
+- Helm: `config.presets` (own presets as a mounted ConfigMap, replacing the bundled ones) and
+  `config.autoMetadataDefaultVocab`.
+- `AUTO_METADATA_DEFAULT_VOCAB` (`oeh` | `none`): whether `options.auto_metadata` offers the bundled OEH vocabulary
+  for empty frame fields.
+
+Changed
+- No default audience: without education level, audience and purpose the request context says so and the system
+  prompt asks for general, level-neutral wording (no "Lehrende und Lernende" any more). `metadata.target_audience` is
+  empty instead of "Lehrkräfte" when `frame` names no audience.
+- The recommended shape no longer guesses from words in URIs or `hints.context` ("elementarbereich", "kita",
+  "unternehmen", …): without `shape` it comes from the preset, else the neutral default (3 levels, 5–15 main
+  topics, 3–8 children). Callers that relied on the Kita or organisation shapes send `preset`.
+- `frame` is optional (default empty); a refine without `frame` inherits it like one with an empty `frame`.
+- Refine with another `preset` (or `null`) replaces what the old preset put into the recorded frame, context and
+  shape; values the caller set on the base stay. A value equal to the old preset's counts as the preset's. Labels merge per URI
+  (trailing slash and, for w3id.org, http/https count as the same URI; newer wins), also when the refine sends a frame
+  with URIs. `extra_topics` left out of a partly sent `shape` come from the preset or, on refine, are inherited from
+  the base; send `[]` to remove them. `current_tree.generation.preset` must match the preset name pattern.
+- `options.auto_metadata` accepts candidates and item values from caller vocabularies (multi-valued `frame` with
+  `frame.labels`) instead of dropping URIs the bundled snapshot does not know.
+- Test UI: an "Einsatzkontext" select sends `preset` (filled from the service's presets); on refine the base's preset
+  is loaded, only sent when changed, and "keiner" sends `null` to drop it. With a preset, empty frame lists are left
+  out so that the preset can fill them. The audience select says "keine Angabe"
+  instead of promising teachers; the Kita example uses `preset: "elementarbereich"` for its 2 levels.
+
+The frozen v1 endpoints are unchanged (E7).
+
 ## 3.0.1 (2026-12-03)
 
 GitLab `0.5.1` is built from this version.

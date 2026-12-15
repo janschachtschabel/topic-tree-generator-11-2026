@@ -144,6 +144,11 @@
     app.populateSelect($("f-discipline"), data.vocabs.hochschulfaechersystematik, "group.uni");
     app.populateSelect($("f-context"), data.vocabs.educationalContext);
     app.populateSelect($("f-role"), data.vocabs.intendedEndUserRole);
+    for (const ctx of data.contexts || []) {
+      const option = new Option(ctx.name, ctx.id);
+      option.title = ctx.description || "";
+      $("f-ctx-preset").appendChild(option);
+    }
     state.presets = data.presets;
   }
 

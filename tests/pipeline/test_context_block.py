@@ -72,3 +72,58 @@ def test_folder_and_item_titles_stay_on_one_line() -> None:
     lines = structure_inputs_block(req(data)).splitlines()
     own = ("## Ergänzende Eingaben", "### Ordnerstruktur des Nutzers")  # the block's own headings
     assert not [line for line in lines if line.lstrip().startswith("#") and not line.startswith(own)]
+
+
+CUSTOMER_STAGE = "https://vocab.kunde.example/stufen/vorschule"
+
+
+def test_caller_labels_name_customer_uris_without_vocab_warning() -> None:
+    data = copy.deepcopy(ex.TOPIC)
+    data["frame"]["educational_context_uri"] = [CUSTOMER_STAGE]
+    data["frame"]["labels"] = {CUSTOMER_STAGE: "Vorschule"}
+    block, unknown = build_context_block(req(data))
+    assert "Bildungsstufe: Vorschule" in block
+    assert unknown == []
+
+
+def test_caller_label_wins_over_the_bundled_vocabulary() -> None:
+    data = copy.deepcopy(ex.TOPIC)
+    data["frame"]["labels"] = {ex.TEACHER + "/": "Lehrkräfte an Berufsschulen"}  # same URI, other spelling
+    block, _ = build_context_block(req(data))
+    assert "Zielgruppe: Lehrkräfte an Berufsschulen" in block
+
+
+def test_without_level_audience_or_purpose_the_block_says_so() -> None:
+    block, _ = build_context_block(req({"mode": "create", "use_case": "topic", "topic": "Optik", "frame": {}}))
+    assert "Bildungsstufe und Zielgruppe: nicht angegeben" in block
+
+
+def test_a_given_level_audience_or_purpose_drops_the_not_given_line() -> None:
+    for frame, hints in (
+        ({"educational_context_uri": [ex.SEK1]}, {}),
+        ({"intended_end_user_role_uri": [ex.TEACHER]}, {}),
+        ({}, {"context": "Onboarding neuer Mitarbeitender"}),
+    ):
+        data = {"mode": "create", "use_case": "topic", "topic": "Optik", "frame": frame, "hints": hints}
+        block, _ = build_context_block(req(data))
+        assert "nicht angegeben" not in block
+
+
+def test_a_preset_order_binds_a_designed_tree_but_only_recommends_for_inputs() -> None:
+    order = "Aufgaben und Prozesse"
+    topic = req({"mode": "create", "use_case": "topic", "topic": "Datenschutz"})
+    block, _ = build_context_block(topic, preset_order=order)
+    assert f"Ordnungsprinzip (Vorgabe des Einsatzkontexts): {order}" in block
+    data = copy.deepcopy(ex.DOCUMENT)
+    data.get("hints", {}).pop("order", None)  # the fixture brings its own order, which would win
+    document, _ = build_context_block(req(data), preset_order=order)
+    assert "Ordnungsprinzip: keine Vorgabe" in document
+    assert f"Empfehlung des Einsatzkontexts: {order}" in document
+    assert "nur wenn die Eingaben keine eigene Ordnung mitbringen" in document
+
+
+def test_the_callers_order_wins_over_the_preset_order() -> None:
+    data = {**copy.deepcopy(ex.DOCUMENT), "hints": {"order": "chronologisch"}}
+    block, _ = build_context_block(req(data), preset_order="Aufgaben und Prozesse")
+    assert "Ordnungsprinzip (Vorgabe): chronologisch" in block
+    assert "Aufgaben und Prozesse" not in block

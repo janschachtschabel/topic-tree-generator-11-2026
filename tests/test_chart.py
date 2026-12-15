@@ -255,3 +255,38 @@ def test_large_integer_values_are_rendered_without_float_notation() -> None:
     assert large
     for name in large:
         assert f".Values.config.{name} | int64 | quote" in template
+
+
+PRESETS_DIR = "/etc/topic-tree/presets"
+OWN_PRESETS = [
+    "--set-json",
+    'config.presets={"pflege":{"name":"Pflege","hints":{"context":"Fortbildung Pflege"},"shape":{"depth":2}}}',
+]
+
+
+@needs_helm
+def test_without_own_presets_the_service_uses_its_bundled_ones() -> None:
+    configmaps = [doc for doc in render() if doc["kind"] == "ConfigMap"]
+    assert [doc["metadata"]["name"] for doc in configmaps] == ["topic-tree-env"]
+    env = configmaps[0]["data"]
+    assert "PRESETS_DIR" not in env
+    assert env["AUTO_METADATA_DEFAULT_VOCAB"] == "oeh"
+
+
+@needs_helm
+def test_own_presets_become_a_mounted_configmap_the_service_can_load(tmp_path: Path) -> None:
+    from app.presets import load_presets
+
+    docs = render(*OWN_PRESETS)
+    configmaps = {doc["metadata"]["name"]: doc["data"] for doc in docs if doc["kind"] == "ConfigMap"}
+    assert set(configmaps["topic-tree-presets"]) == {"pflege.json"}
+    for name, text in configmaps["topic-tree-presets"].items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    preset = load_presets(tmp_path)["pflege"]  # the same check the service runs at start
+    assert preset.shape is not None and preset.shape.depth == 2
+    assert configmaps["topic-tree-env"]["PRESETS_DIR"] == PRESETS_DIR
+    deployment = kinds(docs)["Deployment"]["spec"]["template"]
+    pod = deployment["spec"]
+    assert {"name": "presets", "mountPath": PRESETS_DIR, "readOnly": True} in pod["containers"][0]["volumeMounts"]
+    assert {"name": "presets", "configMap": {"name": "topic-tree-presets"}} in pod["volumes"]
+    assert deployment["metadata"]["annotations"]["checksum/configmap-presets"]

@@ -96,7 +96,7 @@ Nutzt [`docker-compose.yml`](docker-compose.yml) mit Traefik-HTTPS-Labels; beim 
 Statt des Branch-Images `:main` ein bestimmtes Release-Tag festlegen (für Staging und Produktion empfohlen):
 
 ```shell
-IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.0.1 docker compose up -d
+IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.1.0 docker compose up -d
 ```
 
 ### Variante C: Kubernetes / Helm-Chart (`deploy/helm/topic-tree`)
@@ -205,6 +205,8 @@ Alle Einstellungen werden aus Umgebungsvariablen oder `.env` gelesen und haben S
 | `ITEMS_INLINE_MAX` | `500` | Höchstzahl direkt mitgesendeter Inhalte je Anfrage (größere Mengen über `items_ref`, bis 5.000 Inhalte). |
 | `MAX_INPUT_NODES` | `10000`* | Höchstzahl Knoten eines mitgesendeten Baums (`current_tree`, `folders`, jeweils mit allen Ebenen); darüber 422 `INPUT_TOO_LARGE`. *Ohne Angabe wächst er auf den größten Baum, den die Formgrenzen erlauben (z. B. 168.420 bei Tiefe 4). |
 | `MAX_REQUEST_BYTES` | `33554432` | Höchstgröße des Request-Bodys in Bytes (32 MiB); größere erhalten `413 REQUEST_TOO_LARGE`. |
+| `PRESETS_DIR` | *(leer)* | Verzeichnis der benannten Einsatzkontexte (`preset`), je Kontext eine `<name>.json`. Leer = die mitgelieferten unter `app/presets/data`. Eine fehlerhafte Datei verhindert den Start. |
+| `AUTO_METADATA_DEFAULT_VOCAB` | `oeh` | Kandidaten von `options.auto_metadata` für leere `frame`-Felder: `oeh` (mitgeliefertes OEH-Vokabular) oder `none` (nur ein mehrwertiger `frame` liefert Kandidaten, etwa aus einem eigenen Vokabular). |
 | `LOG_LEVEL` | `INFO` | Log-Stufe (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
 | `LOG_FORMAT` | `json` | `json` für Container- und Produktions-Logs, `text` für gut lesbare lokale Logs. |
 | `UI_ENABLED` | `true` | Schaltet die eingebaute Test-Oberfläche unter `/ui/` ein (`true`) oder vollständig ab (`false`). |
@@ -248,7 +250,8 @@ Jedes Feld von Anfrage und Antwort mit Typ, Standard und Bedeutung steht in
 |---|---|---|
 | `mode` | ja | `create` (neuer Baum) oder `refine` (`current_tree` ändern) |
 | `use_case` | ja | Gerüst des Baums: `topic`, `document`, `folders` oder `contents` |
-| `frame` | ja | Fach, Bildungsstufe und Zielgruppe als SkoHub-URIs (Listen dürfen leer sein) |
+| `preset` | nein | Benannter Einsatzkontext (`GET /v2/presets`), füllt Rahmen, Zweck, Ordnung und Form, soweit nicht gesendet |
+| `frame` | nein | Fach, Bildungsstufe und Zielgruppe als Vokabular-URIs, optional `labels`; leer = neutral |
 | `topic` | bei `topic` | Thema als Text; sonst grenzt es den Umfang ein und benennt den Baum |
 | `items` / `items_ref` | je nach Fall | Materialien und Dokumente; jeweils mit einer Rolle in `use` (`structure`, `content`, beides, keine), optional `fulltext` (Text oder `ref`) und `path` |
 | `folders`, `folders_use` | bei `folders` | Bestehender Ordnerbaum (`title`, `items`, `subcollections`); `folders_use` ist seine Rolle in anderen Use Cases |

@@ -87,8 +87,9 @@ class ServiceWarning(_Out):
 class StructureInfo(_Out):
     order: str = Field(description="Ordnungsprinzip des Baums")
     levels: list[str] = Field(default_factory=list, description="Bedeutung der Ebenen, von oben nach unten")
-    source: Literal["hint", "detected", "input"] = Field(
-        description="Herkunft der Ordnung: hint (aus hints.order), detected (erkannt) oder input (aus der Eingabe)"
+    source: Literal["hint", "preset", "detected", "input"] = Field(
+        description="Herkunft der Ordnung: hint (aus hints.order), preset (aus dem Einsatzkontext), detected "
+        "(erkannt) oder input (aus der Eingabe)"
     )
 
 
@@ -115,6 +116,7 @@ class Generation(_Out):
     mode: Mode = Field(description="Modus dieses Laufs")
     use_case: UseCase = Field(description="Use Case dieses Laufs")
     topic: str | None = Field(None, description="Thema dieses Laufs")
+    preset: str | None = Field(None, description="Preset, aus dem fehlende Vorgaben dieses Baums stammen")
     frame: Frame = Field(description="Wirksamer Rahmen")
     shape: Shape = Field(description="Wirksame Form")
     hints: Hints = Field(description="Wirksame Hinweise")
@@ -130,14 +132,15 @@ class Generation(_Out):
 class Metadata(_Out):
     title: str = Field(description="Titel des Baums")
     description: str = Field("", description="Beschreibung des Baums")
-    target_audience: str = Field("Lehrkräfte", description="Zielgruppe in Worten")
+    target_audience: str = Field("", description="Zielgruppe in Worten; leer, wenn frame keine nennt")
     created_at: str = Field(description="Zeitpunkt der Erzeugung (ISO 8601)")
     author: str = Field("Themenbaum Generator", description="Erzeuger")
     schema_version: str = Field("2.0", description="Version dieses Antwortformats")
     version: str = Field(description="Version des Baums (v1, v2, …); steigt mit jedem refine")
     based_on: str | None = Field(None, description="Version, auf der dieser Baum aufbaut")
     vocab_labels: dict[str, str] = Field(
-        default_factory=dict, description="Deutsche Bezeichnungen der verwendeten Vokabular-URIs"
+        default_factory=dict,
+        description="Bezeichnungen der verwendeten Vokabular-URIs (frame.labels, sonst deutsch aus dem OEH-Vokabular)",
     )
     generation: Generation = Field(
         description="Wirksame Vorgaben dieses Laufs; für den nächsten refine als current_tree.generation zurückgeben"

@@ -1,6 +1,6 @@
 """Generation settings of a v2 request: frame, shape, hints and options (also echoed in `metadata.generation`)."""
 
-from typing import Annotated, Self
+from typing import Annotated, ClassVar, Self
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
@@ -11,6 +11,8 @@ def _one_line(value: object) -> object:
     """Titles never span lines: a newline in a title would open its own line in an LLM prompt."""
     return " ".join(value.split()) if isinstance(value, str) else value
 
+
+PRESET_NAME_PATTERN = r"^[a-z0-9][a-z0-9_-]{0,63}$"
 
 ShortText = Annotated[str, BeforeValidator(_one_line), Field(min_length=1, max_length=200)]
 
@@ -35,6 +37,19 @@ class Frame(RequestModel):
         max_length=20,
         description="Zielgruppen als SkoHub-URIs (intendedEndUserRole), etwa Lehrkräfte oder Lernende",
     )
+    labels: dict[Annotated[str, Field(min_length=1, max_length=500)], ShortText] = Field(
+        default_factory=dict,
+        max_length=100,
+        description="Bezeichnungen der URIs oben ({URI: Bezeichnung}), etwa für Werte aus eigenen Vokabularen. "
+        "Gehen den Bezeichnungen aus dem mitgelieferten OEH-Vokabular vor; URIs ohne Bezeichnung melden "
+        "VOCAB_UNKNOWN.",
+    )
+
+    URI_FIELDS: ClassVar[tuple[str, ...]] = ("discipline_uri", "educational_context_uri", "intended_end_user_role_uri")
+
+    def has_uris(self) -> bool:
+        """True when any vocabulary field holds a URI; labels alone do not make a frame."""
+        return any(getattr(self, name) for name in self.URI_FIELDS)
 
 
 class MainRange(RequestModel):

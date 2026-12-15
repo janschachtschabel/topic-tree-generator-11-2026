@@ -94,7 +94,7 @@ Uses [`docker-compose.yml`](docker-compose.yml) with Traefik HTTPS labels and ze
 To pin a specific release tag (recommended for staging/production) instead of the branch image `:main`:
 
 ```shell
-IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.0.1 docker compose up -d
+IMAGE=ghcr.io/janschachtschabel/topic-tree-generator-11-2026:3.1.0 docker compose up -d
 ```
 
 ### Option C: Kubernetes / Helm Chart (`deploy/helm/topic-tree`)
@@ -203,6 +203,8 @@ All settings are read from environment variables or `.env` and have defaults (se
 | `ITEMS_INLINE_MAX` | `500` | Max inline items per request (larger batches use `items_ref`, up to 5,000 items). |
 | `MAX_INPUT_NODES` | `10000`* | Max nodes in a caller-supplied tree (`current_tree`, `folders`, each counted with all levels); 422 `INPUT_TOO_LARGE` above it. *Unset, it grows to the largest tree the shape caps allow (e.g. 168,420 with depth 4). |
 | `MAX_REQUEST_BYTES` | `33554432` | Max request body in bytes (32 MiB); larger bodies get `413 REQUEST_TOO_LARGE`. |
+| `PRESETS_DIR` | *(empty)* | Directory of the named deployment contexts (`preset`), one `<name>.json` each. Empty = the bundled ones in `app/presets/data`. A broken file stops the start. |
+| `AUTO_METADATA_DEFAULT_VOCAB` | `oeh` | Candidates of `options.auto_metadata` for empty `frame` fields: `oeh` (bundled OEH vocabulary) or `none` (only a multi-valued `frame` offers candidates, e.g. from a customer's own vocabulary). |
 | `LOG_LEVEL` | `INFO` | Log verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
 | `LOG_FORMAT` | `json` | `json` for container/production logs, `text` for readable local logs. |
 | `UI_ENABLED` | `true` | Enables (`true`) or completely disables (`false`) the built-in test UI at `/ui/`. |
@@ -242,7 +244,8 @@ Every field of request and response, with type, default and meaning, is listed i
 |---|---|---|
 | `mode` | yes | `create` (new tree) or `refine` (change `current_tree`) |
 | `use_case` | yes | Backbone of the tree: `topic`, `document`, `folders` or `contents` |
-| `frame` | yes | Subject, educational context and target group as SkoHub URIs (may be empty lists) |
+| `preset` | no | Named deployment context (`GET /v2/presets`) that fills frame, purpose, order and shape where not sent |
+| `frame` | no | Subject, educational context and target group as vocabulary URIs, optional `labels`; empty = neutral |
 | `topic` | for `topic` | Topic text; elsewhere it narrows the scope and names the tree |
 | `items` / `items_ref` | depends | Materials and documents; each with a role in `use` (`structure`, `content`, both, none), optional `fulltext` (text or `ref`) and `path` |
 | `folders`, `folders_use` | for `folders` | Existing folder tree (`title`, `items`, `subcollections`); `folders_use` is its role elsewhere |

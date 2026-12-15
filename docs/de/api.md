@@ -23,7 +23,7 @@ eingebaute Test-Oberfläche unter `/ui/` bereit (steuerbar über `UI_ENABLED=tru
 ```
 
 Wird `shape` weggelassen, wählt der Dienst Tiefe und Breite passend zum Aufruf:
-- **Reine Themenvorgabe (`use_case: "topic"` ohne Struktur-Items):** Empfehlungsrahmen je Zielgruppe (`5–15` Hauptknoten und max. `3` Ebenen für Schule/Berufsbildung/Hochschule; `5–10` bzw. `5–12` und max. `2` Ebenen für Elementarbereich bzw. Fortbildung/Organisationen). Gesetzte `extra_topics` (`general`, `methodology`) zählen regulär zur Gesamtzahl auf Ebene 1.
+- **Reine Themenvorgabe (`use_case: "topic"` ohne Struktur-Items):** die Form des gewählten `preset` (etwa `elementarbereich`: max. `2` Ebenen, `5–10` Hauptknoten), sonst neutral `5–15` Hauptknoten, `3–8` Unterknoten und max. `3` Ebenen. Gesetzte `extra_topics` (`general`, `methodology`) zählen regulär zur Gesamtzahl auf Ebene 1.
 - **Strukturgetriebene Eingaben (`document`, `contents`, `folders` sowie `topic` mit `"structure"`-Items):** Breite richtet sich nach dem Input bis `MAX_NODES_PER_LEVEL` (Standard `20`, z. B. Lehrplan mit 20 Themenfeldern), Tiefe bleibt auf `MAX_TREE_DEPTH` (Standard `3`) begrenzt.
 Eine Spanne mit nur einer Grenze (z. B. `"main_topics": {"max": 4}`) übernimmt die andere aus diesem Rahmen (bzw. aus
 `generation` bei `refine`) und passt sie so an, dass die gesendete Grenze gilt.
@@ -110,12 +110,55 @@ Fehlt `use`, gilt der Standard des Use Case: `["structure", "content"]` bei `con
 Strukturdokument mit Volltext darf zugleich Inhalt sein (`["structure", "content"]`): Es liefert die Gliederung und
 wird anschließend selbst einem Knoten zugeordnet. Einträge mit `[]` erscheinen nicht in `unassigned`.
 
+## Einsatzkontext (`preset`, `frame`, `frame.labels`)
+
+Der Dienst nimmt keine Bildungsstufe und keine Zielgruppe an. Fehlen sie in der Anfrage, formuliert er allgemein
+verständlich und legt sich auch nicht auf die Schule fest; `metadata.target_audience` bleibt dann leer. Den Kontext
+geben drei Wege vor, die sich kombinieren lassen:
+
+- **`frame`** mit Vokabular-URIs (Fach, Bildungsstufe, Zielgruppe). Sie landen in den Knoten-Metadaten und als
+  Bezeichnung im Anfragekontext der Prompts.
+- **`frame.labels`** (`{URI: Bezeichnung}`) benennt URIs aus eigenen Vokabularen, die der Dienst nicht mitbringt. Eine
+  mitgeschickte Bezeichnung geht dem OEH-Vokabular vor; eine URI ohne Bezeichnung meldet `VOCAB_UNKNOWN`.
+- **`preset`** wählt einen benannten Einsatzkontext des Dienstes (Dateien in `PRESETS_DIR`). Er füllt `frame`,
+  `hints.context`, das Ordnungsprinzip und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt; ein
+  gesendetes Feld zählt auch dann, wenn es leer ist. Vorgaben des Aufrufers gehen immer vor. Bringen die Eingaben
+  eine eigene Struktur mit (`document`, `folders`, `contents` oder `topic` mit Struktur-Einträgen), bestimmen sie die
+  Tiefe, und das Ordnungsprinzip des Presets ist dort nur eine Empfehlung; es steht nie in `hints.order`, und
+  `metadata.generation.structure.source` ist `preset`, wenn es einen selbst entworfenen Baum geordnet hat. Mitgeliefert: `schule`, `hochschule` (3 Ebenen, 5–15 Hauptthemen, geordnet nach Teilgebieten des Fachs), `elementarbereich` (2 Ebenen, 5–10 Hauptthemen),
+  `erwachsenenbildung`, `organisation`, `redaktion` (je 2 Ebenen, 5–12). Ein unbekannter Name ergibt 422
+  `PRESET_UNKNOWN` mit den bekannten Namen in `details.known`.
+
+`GET /v2/presets` listet die verfügbaren Presets mit `id` (Wert für `preset`), `name`, `description` und den
+Werten, die sie setzen (`frame`, `hints`, `shape`); Zugang wie bei `POST /v2/topic-tree`.
+
+Vorrang: gesendeter Wert > geerbter Wert aus `current_tree.generation` (refine) > Preset > neutraler Standard
+(3 Ebenen, 5–15 Hauptthemen, 3–8 Unterthemen). `metadata.generation.preset` hält fest, aus welchem Preset ein Baum
+stammt.
+
+```json
+{"mode": "create", "use_case": "topic", "topic": "Wundversorgung", "preset": "erwachsenenbildung",
+ "frame": {"intended_end_user_role_uri": ["https://vocab.kunde.example/rollen/pflegefachkraft"],
+           "labels": {"https://vocab.kunde.example/rollen/pflegefachkraft": "Pflegefachkräfte"}}}
+```
+
+Ein eigenes Preset ist eine JSON-Datei `<name>.json` (Name: Kleinbuchstaben, Ziffern, `-`, `_`) mit `name`,
+optional `description`, `frame`, `hints` (nur `context`, `order`) und `shape`:
+
+```json
+{"name": "Pflege – Fortbildung", "frame": {"educational_context_uri": ["https://vocab.kunde.example/stufen/fortbildung"],
+ "labels": {"https://vocab.kunde.example/stufen/fortbildung": "Fortbildung Pflege"}},
+ "hints": {"context": "Fortbildung für Pflegekräfte im Krankenhaus"}, "shape": {"depth": 2}}
+```
+
 ## Automatische Knoten-Metadaten (`options.auto_metadata`)
 
 Ist `options.auto_metadata: true` gesetzt und ein Feld im `frame` leer oder mehrwertig (z. B. fächerübergreifendes
 Thema), verengt der Dienst `ccm:taxonid`, `ccm:educationalcontext` und `ccm:educationalintendedenduserrole` je Knoten
 zunächst deterministisch aus zugeordneten Inhalten und klassifiziert verbleibende Knoten über exakte deutsche
-Vokabular-Bezeichnungen, die deterministisch auf kanonische SkoHub-URIs abgebildet werden.
+Vokabular-Bezeichnungen, die deterministisch auf kanonische SkoHub-URIs abgebildet werden. Ein mehrwertiges Feld ist
+seine eigene Kandidatenliste, auch mit URIs aus eigenen Vokabularen (Bezeichnungen aus `frame.labels`); für ein leeres
+Feld bietet der Dienst das mitgelieferte OEH-Vokabular an, außer bei `AUTO_METADATA_DEFAULT_VOCAB=none`.
 
 ## Nächster Durchlauf
 
@@ -260,7 +303,7 @@ Beispiel: `docs/examples/responses/topic_with_items.json`; alle Felder: [`datenf
 ## Fehler
 
 `{"error": {"code", "message", "trace_id", "details"?}}`. 422 ungültige oder unvollständige Anfrage
-(`MISSING_INPUT`, `INVALID_INPUT`, `INVALID_OPTION`, `SHAPE_LIMIT_EXCEEDED`, `DUPLICATE_ID`, `ID_CONFLICT`, `UNKNOWN_ITEM`,
+(`MISSING_INPUT`, `INVALID_INPUT`, `INVALID_OPTION`, `PRESET_UNKNOWN`, `SHAPE_LIMIT_EXCEEDED`, `DUPLICATE_ID`, `ID_CONFLICT`, `UNKNOWN_ITEM`,
 `ITEMS_TOO_LARGE`, `INPUT_TOO_LARGE` (`current_tree` oder `folders` mit mehr als `MAX_INPUT_NODES` Knoten), `REF_NOT_ALLOWED`, `REF_INVALID`, `REF_TOO_LARGE` – ein Verweis oder alle Volltexte einer Anfrage
 zusammen (über 10 Mio. Zeichen) zu groß –, `REF_FAILED` – auch wenn Verweise nicht innerhalb von `REQUEST_TIMEOUT_SECONDS` geladen sind …),
 404 `NOT_FOUND` und 405 `METHOD_NOT_ALLOWED` für unbekannte Pfade oder Methoden unter `/v2/`,

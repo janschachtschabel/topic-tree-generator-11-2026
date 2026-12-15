@@ -69,6 +69,7 @@
     return {
       task,
       topic: $("f-topic").value,
+      preset: $("f-ctx-preset").value,
       frame: readFrame(state),
       shape: {
         depth: intOrNull("f-depth"),
@@ -126,7 +127,7 @@
     "f-desc-len": 60, "f-hint-context": "", "f-hint-order": "", "f-hint-lang": "de", "f-hint-include": "",
     "f-hint-exclude": "", "f-opt-conf": 0.6, "f-materials-a": "", "f-materials-b": "", "f-items-ref": "",
     "f-doc-markdown": "", "f-doc-ref": "", "f-doc-title": "", "f-folder-outline": "", "f-fb-text": "",
-    "f-fb-locked": "", "f-context": "", "f-role": "", "f-discipline": "",
+    "f-fb-locked": "", "f-ctx-preset": "", "f-context": "", "f-role": "", "f-discipline": "",
     "f-doc2-markdown": "", "f-doc2-title": "", "f-folders-use": "structure+content",
   };
   const CHECKS = {
@@ -191,6 +192,7 @@
     };
     setSelectValue($("f-context"), (frame.educational_context_uri || [])[0] || "");
     setSelectValue($("f-role"), (frame.intended_end_user_role_uri || [])[0] || "");
+    setSelectValue($("f-ctx-preset"), payload.preset || "");
     $("f-topic").value = payload.topic || "";
     const shape = payload.shape || {};
     $("f-depth").value = shape.depth ?? "";

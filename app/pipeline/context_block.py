@@ -9,12 +9,16 @@ from app.schemas.request_v2 import TopicTreeRequestV2
 from app.vocab.labels import label
 
 _EXTRA_POSITION = {ExtraTopic.general: "vorn", ExtraTopic.methodology: "hinten"}
+_NO_AUDIENCE = (
+    "Bildungsstufe und Zielgruppe: nicht angegeben (keine festlegen, auch nicht Schule; allgemein verständlich "
+    "und fachlich korrekt formulieren)"
+)
 
 
-def _labels(uris: list[str], unknown: list[str]) -> str:
+def _labels(uris: list[str], caller: dict[str, str], unknown: list[str]) -> str:
     names = []
     for uri in uris:
-        name = label(uri)
+        name = label(uri, caller)
         if name is None:
             unknown.append(uri)
             name = uri.rstrip("/").rsplit("/", 1)[-1]
@@ -42,8 +46,27 @@ def _shape_line(req: TopicTreeRequestV2, explicit: ExplicitShape) -> str:
     return f"Form: {depth_part}; {main_part}; {child_part}"
 
 
+def _order_line(req: TopicTreeRequestV2, preset_order: str | None) -> str:
+    """The caller's order binds; a preset's order binds only a tree the service designs itself. With documents,
+    folders or contents that bring their own structure it is a recommendation, so it cannot override them."""
+    if req.hints.order:
+        return f"Ordnungsprinzip (Vorgabe): {one_line(req.hints.order)}"
+    if not preset_order:
+        return "Ordnungsprinzip: keine Vorgabe"
+    if not has_structure_inputs(req):
+        return f"Ordnungsprinzip (Vorgabe des Einsatzkontexts): {one_line(preset_order)}"
+    return (
+        f"Ordnungsprinzip: keine Vorgabe; Empfehlung des Einsatzkontexts: {one_line(preset_order)}, "
+        "nur wenn die Eingaben keine eigene Ordnung mitbringen"
+    )
+
+
 def build_context_block(
-    req: TopicTreeRequestV2, topic: str | None = None, *, explicit: ExplicitShape | None = None
+    req: TopicTreeRequestV2,
+    topic: str | None = None,
+    *,
+    explicit: ExplicitShape | None = None,
+    preset_order: str | None = None,
 ) -> tuple[str, list[str]]:
     """Return (block, unknown vocabulary URIs)."""
     unknown: list[str] = []
@@ -58,16 +81,16 @@ def build_context_block(
         ("Zielgruppe", frame.intended_end_user_role_uri),
     ):
         if uris:
-            lines.append(f"{caption}: {_labels(uris, unknown)}")
+            lines.append(f"{caption}: {_labels(uris, frame.labels, unknown)}")
     if hints.context:
         lines.append(f"Zweck und Kontext: {one_line(hints.context)}")
+    if not (frame.educational_context_uri or frame.intended_end_user_role_uri or hints.context):
+        lines.append(_NO_AUDIENCE)
     if hints.include:
         lines.append(f"Unbedingt aufnehmen: {'; '.join(map(one_line, hints.include))}")
     if hints.exclude:
         lines.append(f"Ausschließen: {'; '.join(map(one_line, hints.exclude))}")
-    lines.append(
-        f"Ordnungsprinzip (Vorgabe): {one_line(hints.order)}" if hints.order else "Ordnungsprinzip: keine Vorgabe"
-    )
+    lines.append(_order_line(req, preset_order))
     lines.append(_shape_line(req, exp))
     if shape.extra_topics and req.mode == Mode.create and req.use_case == UseCase.topic:
         extras = ", ".join(f"„{EXTRA_TITLES[e]}“ ({_EXTRA_POSITION[e]})" for e in shape.extra_topics)

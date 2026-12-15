@@ -398,6 +398,21 @@
           "maxItems": 20,
           "title": "Intended End User Role Uri",
           "type": "array"
+        },
+        "labels": {
+          "additionalProperties": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": "Bezeichnungen der URIs oben ({URI: Bezeichnung}), etwa für Werte aus eigenen Vokabularen. Gehen den Bezeichnungen aus dem mitgelieferten OEH-Vokabular vor; URIs ohne Bezeichnung melden VOCAB_UNKNOWN.",
+          "maxProperties": 100,
+          "propertyNames": {
+            "maxLength": 500,
+            "minLength": 1
+          },
+          "title": "Labels",
+          "type": "object"
         }
       },
       "title": "Frame",
@@ -491,6 +506,20 @@
           "default": null,
           "description": "Thema des früheren Laufs",
           "title": "Topic"
+        },
+        "preset": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Preset des früheren Laufs (ein neu gesendetes ersetzt es)",
+          "title": "Preset"
         },
         "frame": {
           "anyOf": [
@@ -1051,9 +1080,23 @@
       "default": null,
       "description": "Rückmeldung zum current_tree (mode refine)"
     },
+    "preset": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, das Ordnungsprinzip und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt. Bei Eingaben mit eigener Struktur bestimmen diese die Tiefe, und das Ordnungsprinzip ist nur eine Empfehlung",
+      "title": "Preset"
+    },
     "frame": {
       "$ref": "#/$defs/Frame",
-      "description": "Fachlicher Rahmen als SkoHub-URIs; übernommen in die Knoten-Metadaten"
+      "description": "Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest."
     },
     "shape": {
       "$ref": "#/$defs/Shape",
@@ -1070,8 +1113,7 @@
   },
   "required": [
     "mode",
-    "use_case",
-    "frame"
+    "use_case"
   ],
   "title": "TopicTreeRequestV2",
   "type": "object"

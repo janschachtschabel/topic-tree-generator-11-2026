@@ -35,15 +35,17 @@ Die Feldtabelle steht unter „Schema“; jedes Beispiel im Auswahlfeld „Examp
 
 ### 1. Gerüst wählen: `use_case` (bei `mode: create`)
 
-| `use_case` | Gerüst des Baums | Pflicht außer `frame` |
+| `use_case` | Gerüst des Baums | Pflicht |
 |---|---|---|
 | `topic` | ein Thema; das Sprachmodell plant die Gliederung | `topic` |
 | `document` | die Überschriften eines Gliederungsdokuments (z. B. Lehrplan, Markdown mit Seitenmarken) | ein Eintrag in `items` mit `use: ["structure"]` und `fulltext` |
 | `folders` | eine vorhandene Ordnerstruktur, auf Wunsch verbessert (`options.improve`) | `folders` |
 | `contents` | Gruppen, die aus den Inhalten selbst entstehen | `items` |
 
-`frame` (Fach, Bildungsstufe, Zielgruppe als SkoHub-URIs, Listen dürfen leer sein) steuert Sprache, Tiefe und Breite
-und landet als Metadatum an jedem Knoten.
+`frame` (Fach, Bildungsstufe, Zielgruppe als Vokabular-URIs, optional mit Bezeichnungen in `frame.labels`) steuert
+Sprache und Zuschnitt und landet als Metadatum an jedem Knoten. `preset` wählt einen benannten Einsatzkontext des
+Dienstes (etwa `schule`, `elementarbereich`, `organisation`), der fehlende Angaben und die empfohlene Form füllt. Ohne
+beides legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest.
 
 ### 2. Weitere Eingaben kombinieren: Rollen
 
@@ -99,7 +101,7 @@ der Dienst aus `current_tree.generation`.
 | `options.improve` | `false` | nur `folders`: Ordner verbessern; jede Umsetzung steht in `changes` (`source: service`) |
 | `options.auto_metadata` | `false` | Fach, Stufe und Zielgruppe je Knoten verengen, wenn `frame` leer oder mehrwertig ist |
 | `options.assign_only` | `false` | nur `refine`: nur einsortieren, Knoten bleiben unverändert |
-| `shape` | bei `topic` nach Zielgruppe, sonst nach Eingabe | `depth` (1–3), `main_topics` und `children` als Bereich, `extra_topics` (nur `topic`) |
+| `shape` | bei `topic` aus `preset`, sonst neutral (3 Ebenen, 5–15, 3–8); bei Eingaben nach Eingabe | `depth` (1–3), `main_topics` und `children` als Bereich, `extra_topics` (nur `topic`) |
 | `hints` | – | `context`, `include`, `exclude`, `order`, `description_length` (Wörter), `language` |
 
 ### 5. Antwort

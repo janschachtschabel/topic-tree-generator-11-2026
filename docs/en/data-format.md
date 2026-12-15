@@ -24,7 +24,8 @@ field descriptions exactly as the API publishes them in `/openapi.json`, which a
 | `items_ref` | string or null (min. length 1, max. length 2083) |  | – | HTTPS-Adresse einer JSON-Liste von items; nur von Hosts in REF_ALLOWED_HOSTS |
 | `current_tree` | [`CurrentTree`](#currenttree) or null |  | – | Früheres Ergebnis (mode refine) |
 | `feedback` | [`Feedback`](#feedback) or null |  | – | Rückmeldung zum current_tree (mode refine) |
-| `frame` | [`Frame`](#frame) | yes |  | Fachlicher Rahmen als SkoHub-URIs; übernommen in die Knoten-Metadaten |
+| `preset` | string or null |  | – | Name eines Einsatzkontexts des Dienstes (etwa schule, elementarbereich, organisation): füllt frame, hints.context, das Ordnungsprinzip und die empfohlene Form, soweit die Anfrage sie nicht selbst setzt. Bei Eingaben mit eigener Struktur bestimmen diese die Tiefe, und das Ordnungsprinzip ist nur eine Empfehlung |
+| `frame` | [`Frame`](#frame) |  |  | Fachlicher Rahmen als Vokabular-URIs (mit Bezeichnungen); übernommen in die Knoten-Metadaten. Ohne Angabe legt sich der Dienst auf keine Bildungsstufe und Zielgruppe fest. |
 | `shape` | [`Shape`](#shape) |  |  | Form des Baums: Tiefe und Breite |
 | `hints` | [`Hints`](#hints) |  |  | Inhaltliche Hinweise |
 | `options` | [`Options`](#options) |  |  | Schalter für Zuordnung, Verbesserung und Metadaten |
@@ -105,6 +106,7 @@ Values: `general`, `methodology`
 | `discipline_uri` | list of string (max. 20 entries) |  |  | Fächer als SkoHub-URIs (Vokabular discipline); prägen Inhalt und Knoten-Metadaten |
 | `educational_context_uri` | list of string (max. 20 entries) |  |  | Bildungsstufen als SkoHub-URIs (educationalContext); bestimmen den Rahmen für die Form |
 | `intended_end_user_role_uri` | list of string (max. 20 entries) |  |  | Zielgruppen als SkoHub-URIs (intendedEndUserRole), etwa Lehrkräfte oder Lernende |
+| `labels` | object (values: string) |  |  | Bezeichnungen der URIs oben ({URI: Bezeichnung}), etwa für Werte aus eigenen Vokabularen. Gehen den Bezeichnungen aus dem mitgelieferten OEH-Vokabular vor; URIs ohne Bezeichnung melden VOCAB_UNKNOWN. |
 
 ### Fulltext
 
@@ -127,6 +129,7 @@ Values: `markdown`, `text`
 | `mode` | [`Mode`](#mode) or null |  | – | Modus des früheren Laufs |
 | `use_case` | [`UseCase`](#usecase) or null |  | – | Use Case des früheren Laufs |
 | `topic` | string or null |  | – | Thema des früheren Laufs |
+| `preset` | string or null |  | – | Preset des früheren Laufs (ein neu gesendetes ersetzt es) |
 | `frame` | [`Frame`](#frame) or null |  | – | Rahmen des früheren Laufs |
 | `shape` | [`Shape`](#shape) or null |  | – | Form des früheren Laufs |
 | `hints` | [`Hints`](#hints) or null |  | – | Hinweise des früheren Laufs |
@@ -280,6 +283,7 @@ Values: `general`, `methodology`
 | `discipline_uri` | list of string (max. 20 entries) |  |  | Fächer als SkoHub-URIs (Vokabular discipline); prägen Inhalt und Knoten-Metadaten |
 | `educational_context_uri` | list of string (max. 20 entries) |  |  | Bildungsstufen als SkoHub-URIs (educationalContext); bestimmen den Rahmen für die Form |
 | `intended_end_user_role_uri` | list of string (max. 20 entries) |  |  | Zielgruppen als SkoHub-URIs (intendedEndUserRole), etwa Lehrkräfte oder Lernende |
+| `labels` | object (values: string) |  |  | Bezeichnungen der URIs oben ({URI: Bezeichnung}), etwa für Werte aus eigenen Vokabularen. Gehen den Bezeichnungen aus dem mitgelieferten OEH-Vokabular vor; URIs ohne Bezeichnung melden VOCAB_UNKNOWN. |
 
 ### Generation (Response)
 
@@ -288,6 +292,7 @@ Values: `general`, `methodology`
 | `mode` | [`Mode`](#mode-response) | yes |  | Modus dieses Laufs |
 | `use_case` | [`UseCase`](#usecase-response) | yes |  | Use Case dieses Laufs |
 | `topic` | string or null |  | – | Thema dieses Laufs |
+| `preset` | string or null |  | – | Preset, aus dem fehlende Vorgaben dieses Baums stammen |
 | `frame` | [`Frame`](#frame-response) | yes |  | Wirksamer Rahmen |
 | `shape` | [`Shape`](#shape-response) | yes |  | Wirksame Form |
 | `hints` | [`Hints`](#hints-response) | yes |  | Wirksame Hinweise |
@@ -337,13 +342,13 @@ Values: `general`, `methodology`
 |---|---|---|---|---|
 | `title` | string | yes |  | Titel des Baums |
 | `description` | string |  | `""` | Beschreibung des Baums |
-| `target_audience` | string |  | `"Lehrkräfte"` | Zielgruppe in Worten |
+| `target_audience` | string |  | `""` | Zielgruppe in Worten; leer, wenn frame keine nennt |
 | `created_at` | string | yes |  | Zeitpunkt der Erzeugung (ISO 8601) |
 | `author` | string |  | `"Themenbaum Generator"` | Erzeuger |
 | `schema_version` | string |  | `"2.0"` | Version dieses Antwortformats |
 | `version` | string | yes |  | Version des Baums (v1, v2, …); steigt mit jedem refine |
 | `based_on` | string or null |  | – | Version, auf der dieser Baum aufbaut |
-| `vocab_labels` | object (values: string) |  |  | Deutsche Bezeichnungen der verwendeten Vokabular-URIs |
+| `vocab_labels` | object (values: string) |  |  | Bezeichnungen der verwendeten Vokabular-URIs (frame.labels, sonst deutsch aus dem OEH-Vokabular) |
 | `generation` | [`Generation`](#generation-response) | yes |  | Wirksame Vorgaben dieses Laufs; für den nächsten refine als current_tree.generation zurückgeben |
 
 ### Mode (Response)
@@ -430,7 +435,7 @@ Free keys; values: list of string.
 |---|---|---|---|---|
 | `order` | string | yes |  | Ordnungsprinzip des Baums |
 | `levels` | list of string |  |  | Bedeutung der Ebenen, von oben nach unten |
-| `source` | `hint` \| `detected` \| `input` | yes |  | Herkunft der Ordnung: hint (aus hints.order), detected (erkannt) oder input (aus der Eingabe) |
+| `source` | `hint` \| `preset` \| `detected` \| `input` | yes |  | Herkunft der Ordnung: hint (aus hints.order), preset (aus dem Einsatzkontext), detected (erkannt) oder input (aus der Eingabe) |
 
 ### Unassigned (Response)
 

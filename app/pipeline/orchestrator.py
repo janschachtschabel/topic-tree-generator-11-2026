@@ -24,7 +24,7 @@ from app.domain.tree import Node, drop_untitled, from_tree_in, index, walk
 from app.errors import ApiError
 from app.llm.client import LLMStepError
 from app.pipeline.context_block import build_context_block
-from app.pipeline.effective import effective_request, explicit_shape, has_structure_inputs
+from app.pipeline.effective import effective_request, explicit_shape, has_structure_inputs, preset_order
 from app.pipeline.finalize import FinalizeInput, finalize
 from app.pipeline.input_checks import check_request
 from app.pipeline.inputs.refs import resolve_refs
@@ -185,13 +185,24 @@ def _post_process(req: TopicTreeRequestV2, rc: RunContext, result: StrategyResul
             rc.warn(warning.code, warning.message, warning.key, warning.step)
     allowed_extra = {EXTRA_TITLES[kind].casefold() for kind in req.shape.extra_topics}
     history = is_history_context(
-        req.topic, (label(uri) or "" for uri in req.frame.discipline_uri), order=req.hints.order
+        req.topic, (label(uri, req.frame.labels) or "" for uri in req.frame.discipline_uri), order=req.hints.order
     )
     for warning in check_quality(result.roots, topic=req.topic, allowed_extra=allowed_extra, is_history=history):
         rc.warn(warning.code, warning.message, warning.key, warning.step)
     skip_desc = _skip_description_keys(req, result.roots, previous)
     for warning in check_descriptions(result.roots, req.hints.description_length, skip_keys=skip_desc):
         rc.warn(warning.code, warning.message, warning.key, warning.step)
+
+
+def _strategy(req: TopicTreeRequestV2, strategies: Mapping[UseCase, Strategy] | None) -> Strategy:
+    strategy = (
+        refine.build
+        if req.mode == Mode.refine
+        else (STRATEGIES if strategies is None else strategies).get(req.use_case)
+    )
+    if strategy is None:
+        raise ApiError(501, "NOT_IMPLEMENTED", f"use_case '{req.use_case}' ist noch nicht umgesetzt.")
+    return strategy
 
 
 async def run(
@@ -212,13 +223,9 @@ async def run(
     # Checked on the sent request (so defaults are not reported), but with the inherited options of a refine.
     warn_unused_inputs(req, rc, options=merged.options)
     req = merged
-    if req.mode == Mode.refine:
-        strategy: Strategy | None = refine.build
-    else:
-        strategy = (strategies if strategies is not None else STRATEGIES).get(req.use_case)
-    if strategy is None:
-        raise ApiError(501, "NOT_IMPLEMENTED", f"use_case '{req.use_case}' ist noch nicht umgesetzt.")
-    rc.context, unknown = build_context_block(req, explicit=rc.explicit_shape)
+    strategy = _strategy(req, strategies)
+    rc.preset_order = preset_order(req, rc.settings)
+    rc.context, unknown = build_context_block(req, explicit=rc.explicit_shape, preset_order=rc.preset_order)
     for uri in unknown:
         rc.warn("VOCAB_UNKNOWN", f"Unbekannter Vokabularwert: {uri}", step="context")
     try:

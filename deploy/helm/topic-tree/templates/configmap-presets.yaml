@@ -1,0 +1,13 @@
+{{- if .Values.config.presets }}
+# Own deployment-context presets, one <name>.json each, mounted at PRESETS_DIR; they replace the bundled ones.
+# The service checks every file at start and does not start with a broken one.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "edusharing_common_lib.names.name" . }}-presets
+  labels: {{ include "edusharing_common_lib.labels.app" . | nindent 4 }}
+data:
+  {{- range $name, $preset := .Values.config.presets }}
+  {{ printf "%s.json" $name }}: {{ toJson $preset | quote }}
+  {{- end }}
+{{- end }}

@@ -14,6 +14,9 @@ spec:
       labels: {{ include "edusharing_common_lib.labels.app" . | nindent 8 }}
       annotations:
         checksum/configmap-env: {{ include (print .Template.BasePath "/configmap-env.yaml") . | sha256sum | trunc 63 }}
+        {{- if .Values.config.presets }}
+        checksum/configmap-presets: {{ include (print .Template.BasePath "/configmap-presets.yaml") . | sha256sum | trunc 63 }}
+        {{- end }}
         sidecar.istio.io/inject: {{ .Values.global.cluster.istio.enabled | quote }}
         {{- with merge (deepCopy .Values.podAnnotations) .Values.global.annotations }}
         {{- toYaml . | nindent 8 }}
@@ -48,9 +51,19 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        {{- if .Values.config.presets }}
+        - name: presets
+          mountPath: /etc/topic-tree/presets
+          readOnly: true
+        {{- end }}
       volumes:
       - name: tmp
         emptyDir: {}
+      {{- if .Values.config.presets }}
+      - name: presets
+        configMap:
+          name: {{ include "edusharing_common_lib.names.name" . }}-presets
+      {{- end }}
       {{- with .Values.global.image.pullSecrets }}
       imagePullSecrets: {{ toYaml . | nindent 8 }}
       {{- end }}

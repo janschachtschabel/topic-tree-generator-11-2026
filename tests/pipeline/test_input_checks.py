@@ -49,3 +49,11 @@ def test_input_tree_node_limit_default_grows_with_the_shape_caps() -> None:
     deep = Settings(_env_file=None, max_tree_depth=4, max_nodes_per_level=20)
     assert deep.max_input_nodes >= 20 + 20**2 + 20**3 + 20**4
     assert Settings(_env_file=None, max_tree_depth=4, max_input_nodes=50).max_input_nodes == 50
+
+
+def test_an_unknown_preset_is_rejected_with_the_known_names() -> None:
+    data = {"mode": "create", "use_case": "topic", "topic": "Optik", "preset": "sek-eins"}
+    with pytest.raises(ApiError) as caught:
+        check_request(TopicTreeRequestV2.model_validate(data), Settings(_env_file=None))
+    assert (caught.value.status, caught.value.code) == (422, "PRESET_UNKNOWN")
+    assert "schule" in caught.value.details["known"]

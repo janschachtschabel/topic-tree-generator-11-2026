@@ -23,7 +23,7 @@ For interactive testing in the browser, the optional built-in test UI is availab
 ```
 
 If `shape` is omitted, the service chooses depth and width to fit the call:
-- **Topic only (`use_case: "topic"` without structure items):** recommended range per audience (`5–15` main nodes and at most `3` levels for school, vocational education and higher education; `5–10` or `5–12` and at most `2` levels for early childhood education or further training/organisations). Requested `extra_topics` (`general`, `methodology`) count normally towards the total on level 1.
+- **Topic only (`use_case: "topic"` without structure items):** the shape of the chosen `preset` (e.g. `elementarbereich`: at most `2` levels, `5–10` main nodes), otherwise the neutral `5–15` main nodes, `3–8` children and at most `3` levels. Set `extra_topics` (`general`, `methodology`) count towards the level-1 total.
 - **Structure-driven input (`document`, `contents`, `folders`, and `topic` with `"structure"` items):** width follows the input up to `MAX_NODES_PER_LEVEL` (default `20`, e.g. a curriculum with 20 topic areas); depth stays limited to `MAX_TREE_DEPTH` (default `3`).
 A range with only one bound (e.g. `"main_topics": {"max": 4}`) takes the other bound from this range (or from
 `generation` for `refine`) and adjusts it so that the bound sent applies.
@@ -110,12 +110,54 @@ If `use` is missing, the use case default applies: `["structure", "content"]` fo
 A structure document with full text may also be content (`["structure", "content"]`): it provides the outline and is
 then assigned to a node itself. Entries with `[]` do not appear in `unassigned`.
 
+## Deployment context (`preset`, `frame`, `frame.labels`)
+
+The service assumes no education level and no audience. Without them in the request it writes for a general
+readership and does not default to school; `metadata.target_audience` then stays empty. Three ways set the context,
+and they combine:
+
+- **`frame`** with vocabulary URIs (subject, education level, audience). They go into the node metadata and, as
+  labels, into the request context of the prompts.
+- **`frame.labels`** (`{URI: label}`) names URIs from own vocabularies the service does not bundle. A label sent
+  along wins over the OEH vocabulary; a URI without a label reports `VOCAB_UNKNOWN`.
+- **`preset`** picks a named deployment context of the service (files in `PRESETS_DIR`). It fills `frame`,
+  `hints.context`, the order principle and the recommended shape where the request does not set them itself; a sent
+  field counts even when empty. The caller's settings always win. When the inputs bring their own structure
+  (`document`, `folders`, `contents`, or `topic` with structure items), they decide the depth and the preset's order
+  principle is only a recommendation there; it never appears in `hints.order`, and
+  `metadata.generation.structure.source` is `preset` when it ordered a tree the service designed. Bundled: `schule`, `hochschule` (3 levels, 5–15 main topics, ordered by subfields of the discipline), `elementarbereich` (2 levels, 5–10 main topics), `erwachsenenbildung`,
+  `organisation`, `redaktion` (2 levels, 5–12 each). An unknown name gives 422 `PRESET_UNKNOWN` with the known names
+  in `details.known`.
+
+`GET /v2/presets` lists the available presets with `id` (value for `preset`), `name`, `description` and the values
+they set (`frame`, `hints`, `shape`); access as for `POST /v2/topic-tree`.
+
+Precedence: sent value > value inherited from `current_tree.generation` (refine) > preset > neutral default (3 levels,
+5–15 main topics, 3–8 children). `metadata.generation.preset` records the preset a tree came from.
+
+```json
+{"mode": "create", "use_case": "topic", "topic": "Wundversorgung", "preset": "erwachsenenbildung",
+ "frame": {"intended_end_user_role_uri": ["https://vocab.kunde.example/rollen/pflegefachkraft"],
+           "labels": {"https://vocab.kunde.example/rollen/pflegefachkraft": "Pflegefachkräfte"}}}
+```
+
+An own preset is a JSON file `<name>.json` (name: lower-case letters, digits, `-`, `_`) with `name`, optionally
+`description`, `frame`, `hints` (only `context`, `order`) and `shape`:
+
+```json
+{"name": "Pflege – Fortbildung", "frame": {"educational_context_uri": ["https://vocab.kunde.example/stufen/fortbildung"],
+ "labels": {"https://vocab.kunde.example/stufen/fortbildung": "Fortbildung Pflege"}},
+ "hints": {"context": "Fortbildung für Pflegekräfte im Krankenhaus"}, "shape": {"depth": 2}}
+```
+
 ## Automatic node metadata (`options.auto_metadata`)
 
 If `options.auto_metadata: true` is set and a field in `frame` is empty or has several values (e.g. an
 interdisciplinary topic), the service first narrows `ccm:taxonid`, `ccm:educationalcontext` and
 `ccm:educationalintendedenduserrole` per node deterministically from the assigned contents, and classifies the
-remaining nodes via exact German vocabulary labels, which are mapped deterministically to canonical SkoHub URIs.
+remaining nodes via exact German vocabulary labels, which are mapped deterministically to canonical SkoHub URIs. A
+multi-valued field is its own candidate list, also with URIs from own vocabularies (labels from `frame.labels`); for an
+empty field the service offers the bundled OEH vocabulary, unless `AUTO_METADATA_DEFAULT_VOCAB=none`.
 
 ## Next run
 
@@ -259,7 +301,7 @@ Example: `docs/examples/responses/topic_with_items.json`; all fields: [`data-for
 ## Errors
 
 `{"error": {"code", "message", "trace_id", "details"?}}`. 422 invalid or incomplete request
-(`MISSING_INPUT`, `INVALID_INPUT`, `INVALID_OPTION`, `SHAPE_LIMIT_EXCEEDED`, `DUPLICATE_ID`, `ID_CONFLICT`, `UNKNOWN_ITEM`,
+(`MISSING_INPUT`, `INVALID_INPUT`, `INVALID_OPTION`, `PRESET_UNKNOWN`, `SHAPE_LIMIT_EXCEEDED`, `DUPLICATE_ID`, `ID_CONFLICT`, `UNKNOWN_ITEM`,
 `ITEMS_TOO_LARGE`, `INPUT_TOO_LARGE` (`current_tree` or `folders` has more than `MAX_INPUT_NODES` nodes), `REF_NOT_ALLOWED`, `REF_INVALID`, `REF_TOO_LARGE` (one reference, or all full texts of a request
 together (over 10 million characters), too large), `REF_FAILED` (also when references are not loaded within
 `REQUEST_TIMEOUT_SECONDS`) …),

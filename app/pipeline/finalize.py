@@ -24,7 +24,7 @@ from app.schemas.response_v2 import (
     Usage,
 )
 from app.version import service_version
-from app.vocab.labels import label, resolve_labels
+from app.vocab.labels import caller_label, label, resolve_labels
 
 _VERSION = re.compile(r"^v(\d+)$")
 _TEACHER = "http://w3id.org/openeduhub/vocabs/intendedEndUserRole/teacher"
@@ -109,8 +109,14 @@ def _feedback_history(req: TopicTreeRequestV2, version: str) -> list[FeedbackEnt
 
 
 def _audience(frame: Frame) -> str:
-    roles = frame.intended_end_user_role_uri or [_TEACHER]
-    return ", ".join(dict.fromkeys(_AUDIENCE.get(r) or label(r) or r.rsplit("/", 1)[-1] for r in roles))
+    """The audience in words; empty when the frame names none (no default audience)."""
+    roles = frame.intended_end_user_role_uri
+    names = (caller_label(r, frame.labels) or _AUDIENCE.get(r) or label(r) or _tail(r) for r in roles)
+    return ", ".join(dict.fromkeys(names))
+
+
+def _tail(uri: str) -> str:
+    return uri.rstrip("/").rsplit("/", 1)[-1]
 
 
 def _collect_vocab_uris(frame: Frame, nodes: list[NodeOut]) -> list[str]:
@@ -151,6 +157,7 @@ def finalize(
         mode=req.mode,
         use_case=req.use_case,
         topic=req.topic,
+        preset=req.preset,
         frame=frame,
         shape=req.shape,
         hints=req.hints,
@@ -169,7 +176,7 @@ def finalize(
         created_at=datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         version=version,
         based_on=based_on,
-        vocab_labels=resolve_labels(_collect_vocab_uris(frame, collection)),
+        vocab_labels=resolve_labels(_collect_vocab_uris(frame, collection), frame.labels),
         generation=generation,
     )
     return TopicTreeResponseV2(

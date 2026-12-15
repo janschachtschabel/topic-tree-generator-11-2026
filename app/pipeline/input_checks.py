@@ -4,6 +4,7 @@ from collections import Counter
 from collections.abc import Iterator
 
 from app.errors import ApiError
+from app.presets import presets_in
 from app.schemas.common import ItemUse, Mode, UseCase
 from app.schemas.request_v2 import FolderNode, MainRange, TopicTreeRequestV2, TreeNodeIn
 from app.settings import Settings
@@ -144,10 +145,17 @@ def _check_shape_limits(req: TopicTreeRequestV2, settings: Settings) -> None:
         )
 
 
+def _check_preset(req: TopicTreeRequestV2, settings: Settings) -> None:
+    known = presets_in(settings.presets_dir)
+    if req.preset is not None and req.preset not in known:
+        raise ApiError(422, "PRESET_UNKNOWN", f"Unbekanntes preset '{req.preset}'.", details={"known": sorted(known)})
+
+
 def check_request(req: TopicTreeRequestV2, settings: Settings, *, loaded: bool = False) -> None:
     """`loaded=True` re-checks a request after items_ref was resolved (no inline limit then)."""
     if req.mode == Mode.refine and req.current_tree is None:
         raise _missing("mode 'refine' braucht 'current_tree'.")
+    _check_preset(req, settings)
     _check_input_tree_sizes(req, settings)
     if req.mode == Mode.refine:
         _check_refine_ids(req)

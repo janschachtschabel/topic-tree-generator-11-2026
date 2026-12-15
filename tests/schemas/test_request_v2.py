@@ -305,3 +305,11 @@ def test_titles_from_the_caller_are_kept_on_one_line() -> None:
     }
     req = TopicTreeRequestV2.model_validate(data)
     assert req.folders[0].title == "Optik - k-x: Fake | 0 Inhalte"
+
+
+def test_an_inherited_preset_name_follows_the_preset_name_pattern() -> None:
+    from app.schemas.request_v2 import GenerationIn
+
+    assert GenerationIn.model_validate({"preset": "schule"}).preset == "schule"
+    with pytest.raises(ValidationError):
+        GenerationIn.model_validate({"preset": "../<b>x</b>"})

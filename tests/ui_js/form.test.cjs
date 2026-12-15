@@ -128,3 +128,13 @@ test("a keyless base in refine explains how its nodes get keys", () => {
   W.TopicTreeForm.setBase(state, FOREIGN);
   assert.equal(els["keyless-hint"].hidden, true);
 });
+
+test("the deployment context of a base is loaded and read back", () => {
+  const { W, els, state } = load();
+  const tree = { version: "v1", collection: [], generation: { use_case: "topic", preset: "organisation", frame: {} } };
+  W.TopicTreeForm.setBase(state, tree, (select, value) => { select.value = value; });
+  assert.equal(els["f-ctx-preset"].value, "organisation");
+  assert.equal(W.TopicTreeForm.readForm(state).preset, "organisation");
+  W.TopicTreeForm.resetFields(state);
+  assert.equal(els["f-ctx-preset"].value, "");
+});

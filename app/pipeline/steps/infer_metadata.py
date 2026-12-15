@@ -69,7 +69,9 @@ def _narrow_from_items(roots: list[Node], req: TopicTreeRequestV2) -> None:
                 if not item:
                     continue
                 for uri in item.properties.values(prop_key):
-                    if uri not in found and is_known(uri) and (not allowed_frame or uri in allowed_frame):
+                    # A URI the frame names is fine even from a vocabulary the service does not bundle.
+                    usable = uri in allowed_frame if allowed_frame else is_known(uri, frame.labels)
+                    if uri not in found and usable:
                         found.append(uri)
             if found and (not allowed_frame or len(found) < len(allowed_frame)):
                 node.properties.set(prop_key, found)
@@ -79,26 +81,33 @@ def _use_hochschule(frame: Frame) -> bool:
     return _HOCHSCHULE in frame.educational_context_uri or any(u.startswith(_HS_PREFIX) for u in frame.discipline_uri)
 
 
-def _candidate_pool(frame: Frame) -> dict[str, list[tuple[str, str]]]:
-    """Return `{field_name: [(uri, label), ...]}` only for fields that are ambiguous (empty or >1 in frame)."""
+def _from_frame(uris: list[str], frame: Frame) -> list[tuple[str, str]]:
+    return [(u, name) for u in uris if (name := label(u, frame.labels))]
+
+
+def _candidate_pool(frame: Frame, *, default_vocab: bool = True) -> dict[str, list[tuple[str, str]]]:
+    """Return `{field_name: [(uri, label), ...]}` only for fields that are ambiguous (empty or >1 in frame).
+
+    A multi-valued frame field is its own candidate list (any vocabulary, labelled via `frame.labels`). An empty one
+    falls back to the bundled OEH vocabulary, unless `AUTO_METADATA_DEFAULT_VOCAB=none`."""
     pools: dict[str, list[tuple[str, str]]] = {}
 
     if len(frame.discipline_uri) > 1:
-        pools["discipline"] = [(u, name) for u in frame.discipline_uri if (name := label(u))]
-    elif not frame.discipline_uri:
+        pools["discipline"] = _from_frame(frame.discipline_uri, frame)
+    elif not frame.discipline_uri and default_vocab:
         if _use_hochschule(frame):
             pools["discipline"] = [(e["uri"], e["label"]) for e in entries("hochschulfaechersystematik", max_depth=2)]
         else:
             pools["discipline"] = [(e["uri"], e["label"]) for e in entries("discipline")]
 
     if len(frame.educational_context_uri) > 1:
-        pools["educational_context"] = [(u, name) for u in frame.educational_context_uri if (name := label(u))]
-    elif not frame.educational_context_uri:
+        pools["educational_context"] = _from_frame(frame.educational_context_uri, frame)
+    elif not frame.educational_context_uri and default_vocab:
         pools["educational_context"] = [(e["uri"], e["label"]) for e in entries("educationalContext")]
 
     if len(frame.intended_end_user_role_uri) > 1:
-        pools["intended_end_user_role"] = [(u, name) for u in frame.intended_end_user_role_uri if (name := label(u))]
-    elif not frame.intended_end_user_role_uri:
+        pools["intended_end_user_role"] = _from_frame(frame.intended_end_user_role_uri, frame)
+    elif not frame.intended_end_user_role_uri and default_vocab:
         pools["intended_end_user_role"] = [(e["uri"], e["label"]) for e in entries("intendedEndUserRole")]
 
     return {k: v for k, v in pools.items() if v}
@@ -170,7 +179,7 @@ async def infer_metadata(roots: list[Node], req: TopicTreeRequestV2, rc: RunCont
     assign_missing_keys(roots)
     _narrow_from_items(roots, req)
 
-    pools = _candidate_pool(req.frame)
+    pools = _candidate_pool(req.frame, default_vocab=rc.settings.auto_metadata_default_vocab == "oeh")
     if not pools:
         return
     targets = [node for node, _, _ in walk(roots) if _needs_llm(node, pools)]

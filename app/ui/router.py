@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
+from app.presets import presets_in
 from app.settings import get_settings
 from app.ui.presets import PRESETS
 from app.version import service_version
@@ -58,6 +59,11 @@ async def ui_presets(request: Request) -> JSONResponse:
                 "max_nodes_per_level": settings.max_nodes_per_level,
             },
             "presets": PRESETS,
+            # Deployment contexts of POST /v2/topic-tree (`preset`), not the request examples above.
+            "contexts": [
+                {"id": preset_id, "name": preset.name, "description": preset.description}
+                for preset_id, preset in sorted(presets_in(settings.presets_dir).items())
+            ],
             "vocabs": {
                 "discipline": scheme_options("discipline"),
                 "hochschulfaechersystematik": scheme_options("hochschulfaechersystematik", max_depth=2),
