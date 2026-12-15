@@ -28,6 +28,8 @@ _ASSETS: dict[str, str] = {
 }
 
 router = APIRouter(include_in_schema=False)
+# Revalidate on every load: after an update the page and its scripts must never mix versions (test UI, ~160 KB).
+_NO_CACHE = {"Cache-Control": "no-cache"}
 
 
 @router.get("/ui")
@@ -37,7 +39,7 @@ async def ui_redirect() -> RedirectResponse:
 
 @router.get("/ui/")
 async def ui_index() -> FileResponse:
-    return FileResponse(_STATIC / "index.html", media_type="text/html; charset=utf-8")
+    return FileResponse(_STATIC / "index.html", media_type="text/html; charset=utf-8", headers=_NO_CACHE)
 
 
 @router.get("/ui/assets/{name}")
@@ -45,14 +47,15 @@ async def ui_asset(name: str) -> FileResponse:
     media_type = _ASSETS.get(name)
     if media_type is None:
         raise HTTPException(status_code=404, detail="Not Found")
-    return FileResponse(_STATIC / name, media_type=media_type)
+    return FileResponse(_STATIC / name, media_type=media_type, headers=_NO_CACHE)
 
 
 @router.get("/ui/presets")
 async def ui_presets(request: Request) -> JSONResponse:
     settings = getattr(request.app.state, "settings", None) or get_settings()
     return JSONResponse(
-        {
+        headers=_NO_CACHE,
+        content={
             "version": service_version(),
             "limits": {
                 "max_tree_depth": settings.max_tree_depth,
@@ -70,5 +73,5 @@ async def ui_presets(request: Request) -> JSONResponse:
                 "educationalContext": scheme_options("educationalContext"),
                 "intendedEndUserRole": scheme_options("intendedEndUserRole"),
             },
-        }
+        },
     )
