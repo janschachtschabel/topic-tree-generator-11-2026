@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.2 (2026-12-15)
+
+GitLab `0.6.2` is built from this version.
+
+Fixed
+- Test UI: the page links every script and the stylesheet as `/ui/assets/<name>?v=<content hash>`. `no-cache` from
+  3.1.1 did not reach copies a browser had cached before; on reload such a browser revalidated the page but kept old
+  scripts (raw keys `field.ctxPreset`, empty deployment-context list). A new file content now always has a new URL.
+
 ## 3.1.1 (2026-12-15)
 
 GitLab `0.6.1` is built from this version.

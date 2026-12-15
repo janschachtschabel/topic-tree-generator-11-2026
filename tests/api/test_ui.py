@@ -424,3 +424,23 @@ def test_ui_page_and_assets_are_revalidated_so_an_update_never_mixes_old_and_new
 
     for path in ("/ui/", "/ui/presets", *(f"/ui/assets/{name}" for name in _ASSETS)):
         assert client.get(path).headers.get("cache-control") == "no-cache", path
+
+
+def test_ui_page_links_every_asset_by_content_hash_so_old_cached_copies_are_never_reused() -> None:
+    # Regression 15.12.2026 (3.1.1 on a vServer): no-cache only reaches responses fetched after the update; a browser
+    # still held 3.1.0 scripts as heuristically fresh and never asked again. A new URL per file content forces a fetch.
+    import hashlib
+    import re
+
+    from app.ui.router import _ASSETS, _STATIC
+
+    client = _client(ui_enabled=True)
+    html = client.get("/ui/").text
+    linked = dict(re.findall(r'/ui/assets/([\w.]+)\?v=([0-9a-f]+)"', html))
+    assert set(linked) == set(_ASSETS)
+    assert not re.search(r'/ui/assets/[\w.]+"', html), "an asset is still linked without a version"
+    for name, version in linked.items():
+        assert hashlib.sha256((_STATIC / name).read_bytes()).hexdigest().startswith(version), name
+        asset = client.get(f"/ui/assets/{name}?v={version}")
+        assert asset.status_code == 200, name
+        assert asset.headers.get("cache-control") == "no-cache", name

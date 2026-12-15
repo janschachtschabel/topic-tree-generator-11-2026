@@ -1,9 +1,12 @@
 """Routes for the optional built-in test UI (`/ui/`). Hidden from OpenAPI and disabled when `UI_ENABLED=false`."""
 
+import hashlib
+import re
+from functools import cache
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 from app.presets import presets_in
 from app.settings import get_settings
@@ -32,14 +35,36 @@ router = APIRouter(include_in_schema=False)
 _NO_CACHE = {"Cache-Control": "no-cache"}
 
 
+_ASSET_LINK = re.compile(r'(/ui/assets/([\w.]+))"')
+
+
+@cache
+def _versioned_index() -> str:
+    """index.html with every asset linked as `?v=<content hash>`.
+
+    no-cache alone does not reach copies a browser cached before it was sent (heuristic freshness); a new URL per
+    file content makes such copies unreachable, so page and scripts can never come from different versions.
+    Computed once per process: the files only change with a new image (a restart).
+    """
+
+    def link(match: re.Match[str]) -> str:
+        name = match.group(2)
+        if name not in _ASSETS:
+            return match.group(0)
+        digest = hashlib.sha256((_STATIC / name).read_bytes()).hexdigest()[:12]
+        return f'{match.group(1)}?v={digest}"'
+
+    return _ASSET_LINK.sub(link, (_STATIC / "index.html").read_text(encoding="utf-8"))
+
+
 @router.get("/ui")
 async def ui_redirect() -> RedirectResponse:
     return RedirectResponse(url="/ui/", status_code=307)
 
 
 @router.get("/ui/")
-async def ui_index() -> FileResponse:
-    return FileResponse(_STATIC / "index.html", media_type="text/html; charset=utf-8", headers=_NO_CACHE)
+async def ui_index() -> HTMLResponse:
+    return HTMLResponse(_versioned_index(), headers=_NO_CACHE)
 
 
 @router.get("/ui/assets/{name}")
