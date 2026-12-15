@@ -56,7 +56,8 @@
     state.ctxShown = ctx ? ctx.id : "";
     const structured = payload
       ? hasStructureInputs(payload)
-      : STRUCTURE_USE_CASES.includes(state.task) || ["x-document", "x-folders"].some((id) => $(id).checked);
+      : STRUCTURE_USE_CASES.includes(state.task)
+        || ["x-document", "x-folders", "x-structure-materials"].some((id) => $(id).checked);
     const shape = (!structured && ctx?.shape) || {};
     for (const [id, pick] of Object.entries(SHAPE_FIELDS)) setPlaceholder($(id), pick(shape), t);
     for (const [id, key] of Object.entries(HINT_FIELDS)) setPlaceholder($(id), ctx?.hints?.[key], t);
@@ -70,20 +71,33 @@
     $("ctx-preset-summary").hidden = !line;
   }
 
-  /** On a base, switching the context empties the fields still holding the previous context's values, as the service
-      does (effective._without_preset); the new context's values then show as placeholders. */
+  /** On a base, switching the context empties what still holds the previous context's values, as the service does
+      (effective._without_preset: the whole shape only if all of it is the old one, hints.context, the stage list);
+      the new context's values then show as placeholders. */
   function clearPrevious(state, $, previousId) {
     const previous = contextById(state, previousId);
     if (!previous || !state.currentTree) return;
-    const same = (id, value) => value !== undefined && value !== null && String($(id).value) === String(value);
-    for (const [id, pick] of Object.entries(SHAPE_FIELDS)) if (same(id, pick(previous.shape || {}))) $(id).value = "";
-    for (const [id, key] of Object.entries(HINT_FIELDS)) if (same(id, previous.hints?.[key])) $(id).value = "";
+    const text = (id) => String($(id).value ?? "");
+    const shapeIds = Object.keys(SHAPE_FIELDS);
+    const oldShape = previous.shape || null;
+    if (oldShape && shapeIds.every((id) => text(id) === String(SHAPE_FIELDS[id](oldShape)))) {
+      for (const id of shapeIds) $(id).value = "";
+    }
+    if (previous.hints?.context && text("f-hint-context") === previous.hints.context) $("f-hint-context").value = "";
     const uris = previous.frame?.educational_context_uri || [];
-    if (uris.length && same("f-context", uris[0])) {
+    const loaded = state.loadedFrame?.educational_context_uri || [];
+    const shown = text("f-context") && loaded[0] === text("f-context") ? loaded : [text("f-context")].filter(Boolean);
+    if (uris.length && JSON.stringify(shown) === JSON.stringify(uris)) {
       $("f-context").value = "";
       if (state.loadedFrame) state.loadedFrame.educational_context_uri = [];
     }
   }
 
-  window.TopicTreeCtxHints = { apply, clearPrevious, hasStructureInputs };
+  /** Bound to both `input` and `change` of #f-ctx-preset, before the form's own listeners (target before bubbling):
+      a select fires `input` first, whose refresh() would already record the new context as shown. */
+  function onContextPicked(state, $) {
+    if ($("f-ctx-preset").value !== (state.ctxShown || "")) clearPrevious(state, $, state.ctxShown);
+  }
+
+  window.TopicTreeCtxHints = { apply, clearPrevious, onContextPicked, hasStructureInputs };
 })();

@@ -107,19 +107,47 @@ test("the summary leaves out what the form already sets", () => {
   assert.match(line, /ctx\.main/);
 });
 
-test("switching the context on a base empties the fields that still hold the previous context's values", () => {
+test("switching the context on a base empties what the service drops: a whole old shape, the old stage", () => {
   // Review 15.12.2026: the service drops the old preset's values (effective._without_preset); the form kept them.
   const { el, show, ctxHints } = load();
   show.state.currentTree = { collection: [] };
   show.state.loadedFrame = { educational_context_uri: [SCHULE.frame.educational_context_uri[0]] };
-  el("f-depth").value = "3";
-  el("f-main-max").value = "12";
+  Object.assign(el("f-depth"), { value: "3" });
+  for (const [id, v] of [["f-main-min", "5"], ["f-main-max", "15"], ["f-child-min", "3"], ["f-child-max", "8"]]) {
+    el(id).value = v;
+  }
   el("f-context").value = SCHULE.frame.educational_context_uri[0];
   ctxHints().clearPrevious(show.state, el, "schule");
-  assert.equal(el("f-depth").value, "", "equal to the old context: emptied");
-  assert.equal(el("f-main-max").value, "12", "changed by hand: kept");
-  assert.equal(el("f-context").value, "");
+  for (const id of ["f-depth", "f-main-min", "f-main-max", "f-child-min", "f-child-max", "f-context"]) {
+    assert.equal(el(id).value, "", id);
+  }
   assert.deepEqual([...show.state.loadedFrame.educational_context_uri], []);
+});
+
+test("a shape changed by hand on a base is kept whole, as the service keeps it", () => {
+  const { el, show, ctxHints } = load();
+  show.state.currentTree = { collection: [] };
+  for (const [id, v] of [["f-depth", "2"], ["f-main-min", "5"], ["f-main-max", "15"], ["f-child-min", "3"], ["f-child-max", "8"]]) {
+    el(id).value = v;
+  }
+  ctxHints().clearPrevious(show.state, el, "schule");
+  assert.equal(el("f-depth").value, "2");
+  assert.equal(el("f-main-max").value, "15");
+});
+
+test("picking a context clears against the one shown before, even after the select's input event refreshed", () => {
+  // Review 15.12.2026: a select fires input before change; the input refresh already recorded the new context.
+  const { el, show, ctxHints } = load();
+  show.state.currentTree = { collection: [] };
+  show("hochschule");
+  el("f-hint-context").value = "Hochschullehre und Studium";
+  el("f-ctx-preset").value = "schule";
+  ctxHints().onContextPicked(show.state, el); // input event, before the form's refresh
+  assert.equal(el("f-hint-context").value, "");
+  el("f-hint-context").value = "eigener Text";
+  show("schule"); // the form's refresh
+  ctxHints().onContextPicked(show.state, el); // change event: nothing left to do
+  assert.equal(el("f-hint-context").value, "eigener Text");
 });
 
 test("without a base, switching the context leaves the fields alone", () => {

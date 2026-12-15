@@ -87,8 +87,9 @@
       app.selectTask(state.task);
       app.setStatus("status.reset");
     });
-    // Runs before the form's change handler (target before bubbling), so refresh() then shows the new context.
-    $("f-ctx-preset").addEventListener("change", () => window.TopicTreeCtxHints.clearPrevious(state, $, state.ctxShown));
+    for (const type of ["input", "change"]) {
+      $("f-ctx-preset").addEventListener(type, () => window.TopicTreeCtxHints.onContextPicked(state, $));
+    }
     $("f-discipline").addEventListener("change", (e) => {
       const uri = e.target.value;
       if (uri && !state.disciplineUris.includes(uri) && state.disciplineUris.length < 20) state.disciplineUris.push(uri);
