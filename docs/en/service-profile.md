@@ -96,7 +96,7 @@ Status: `present` / `verified` (implemented, backed by tests) Â· `not present` Â
 
 ## Open before handover to T6
 
-- b-api: set up proxy `topic-tree` + route `topic-tree-generator`
+- b-api: set up proxy `topic-tree` + route `topic-tree-generator` (incl. `GET /v2/presets`)
 - Staging: upgrade to `0.6.0` (delete the Deployment once with `--cascade=orphan`), cost measurement
 - T6: namespaces for the NetworkPolicy, access to the `delete-pod` component, agent and namespace, registry path (`projects/wlo` or `community`), name a deputy, decide who triggers updates
 
