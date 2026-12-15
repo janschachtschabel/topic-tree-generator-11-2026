@@ -2,7 +2,7 @@
 
 > 🇩🇪 Deutsche Fassung: [`../de/steckbrief.md`](../de/steckbrief.md) (authoritative for the T6 handover) · Operations, runbook and measurements: [operations guide][ops]
 
-As of: **03.12.2026** · Version: **`3.0.1`** (GitHub; GitLab release `0.5.1`) · Repository: [GitLab, branch `v2`][repo]
+As of: **15.12.2026** · Version: **`3.1.0`** (GitHub; latest GitLab release `0.5.1` = GitHub `3.0.1`) · Repository: [GitLab, branch `v2`][repo]
 
 Status: `present` / `verified` (implemented, backed by tests) · `not present` · `being clarified` / `follow-up` (open before handover to T6)
 
@@ -21,7 +21,7 @@ Status: `present` / `verified` (implemented, backed by tests) · `not present` �
 | **Repository** | `present` ([GitLab][repo], branches `v2` and `main` at GitHub `3.0.1`; developed on GitHub, mirrored) |
 | **OpenAPI spec** | `present` (`GET /openapi.json`, `/docs`, `/redoc`; [API reference][api]) |
 | **Pipeline and Git tags** | `present` ([`.gitlab-ci.yml`][gitlabci]; lint, tests, Helm lint; per branch image `:<branch-slug>` + chart `0.0.0-<slug>`, per tag image + chart with the version from the GitLab tag (`0.5.1`); no `latest`) |
-| **Endpoints** | `present` (public: `POST /v2/topic-tree`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; infrastructure: `/_ping`, `/health`, `/ready`, `/metrics`) |
+| **Endpoints** | `present` (public: `POST /v2/topic-tree`, `GET /v2/presets`, `POST /generate-topic-tree` (v1), `POST /generate-collection-description` (v1), `GET /`, optional `/ui/*`; infrastructure: `/_ping`, `/health`, `/ready`, `/metrics`) |
 | **Endpoints on two ports** | `present` (`8000` public; `9000` internal: `/health`, `/ready`, `/metrics`) |
 | **Headers / content types** | `verified` (JSON only; `Authorization: Bearer bdt_…`, `b3`/`X-B3-*`, `x-client-trace-id`; success always `200`, no 201/202/204; no personal GET responses, so no `Cache-Control` needed) |
 | **Asynchronous job endpoints** | `verified` (none, all synchronous; background runs via a Kestra flow) |
