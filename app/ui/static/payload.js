@@ -22,7 +22,8 @@
   const text = (value) => String(value ?? "").trim();
   const isSet = (value) => value !== null && value !== undefined && value !== "";
 
-  function buildShape(shape, limits) {
+  /** `onBase`: a refine sends the extra topics even when empty, else the service would inherit the base's. */
+  function buildShape(shape, limits, onBase) {
     const s = shape || {};
     const cap = (limits && limits.max_nodes_per_level) || 20;
     if (isSet(s.mainMin) && isSet(s.mainMax) && s.mainMin > s.mainMax) throw fail("err.mainRange");
@@ -42,7 +43,7 @@
       };
     }
     const extras = [...(s.extraGeneral ? ["general"] : []), ...(s.extraMethodology ? ["methodology"] : [])];
-    if (extras.length) out.extra_topics = extras;
+    if (extras.length || (onBase && Object.keys(out).length)) out.extra_topics = extras;
     return Object.keys(out).length ? out : undefined;
   }
 
@@ -195,6 +196,9 @@
     if (!generation) return;
     if (payload.preset && payload.preset === generation.preset) delete payload.preset; // inherited by the service
     if (sameAs(payload.hints, generation.hints)) delete payload.hints;
+    // With a switched preset, an unchanged frame is left out: the service then replaces the old preset's values.
+    const { labels, ...uris } = generation.frame || {};
+    if ("preset" in payload && payload.frame && sameAs(payload.frame, uris)) delete payload.frame;
     if (payload.shape && sameAs(payload.shape, generation.shape)) delete payload.shape;
     const stored = generation.options;
     if (stored && !payload.options.assign_only && sameAs({ ...payload.options }, { ...stored, assign_only: false })) {
@@ -244,7 +248,7 @@
     const topicSent = form.task === "topic" || (extras.topicFrame && ["document", "contents", "folders"].includes(form.task));
     if (topicSent && topic) payload.topic = topic;
     collectItems(form, payload);
-    const shape = buildShape(form.shape, form.limits);
+    const shape = buildShape(form.shape, form.limits, form.task === "refine");
     if (shape && form.task !== "assign") payload.shape = shape; // sorting in never reshapes the tree
     payload.hints = buildHints(form.hints);
     const generation = onBase ? form.currentTree.generation : null;

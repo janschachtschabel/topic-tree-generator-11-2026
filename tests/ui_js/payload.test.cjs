@@ -294,3 +294,22 @@ test("with a deployment context, empty frame lists stay out so the preset can fi
   assert.equal("frame" in none, false);
   assert.deepEqual(B.build(form()).frame.educational_context_uri, []);
 });
+
+test("unchecking the extra topics on refine sends an empty list instead of inheriting them", () => {
+  const base = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic", shape: { depth: 3, extra_topics: ["general"] } } };
+  const p = B.build(form({ task: "refine", currentTree: base, shape: { depth: 2 } }));
+  assert.deepEqual(p.shape.extra_topics, []);
+  assert.equal("extra_topics" in B.build(form({ shape: { depth: 2 } })).shape, false);
+});
+
+test("a refine leaves an unchanged frame out, so a switched preset can replace the old preset's values", () => {
+  const ctx = "http://w3id.org/openeduhub/vocabs/educationalContext/hochschule";
+  const generation = { use_case: "topic", preset: "hochschule", frame: { discipline_uri: [], educational_context_uri: [ctx], labels: {} } };
+  const base = { collection: [{ key: "k", title: "K" }], generation };
+  const frame = { discipline_uri: [], educational_context_uri: [ctx], intended_end_user_role_uri: [] };
+  const p = B.build(form({ task: "refine", currentTree: base, frame, preset: "organisation" }));
+  assert.equal(p.preset, "organisation");
+  assert.equal("frame" in p, false);
+  const changed = B.build(form({ task: "refine", currentTree: base, frame: { ...frame, educational_context_uri: ["x"] } }));
+  assert.deepEqual(changed.frame.educational_context_uri, ["x"]);
+});
