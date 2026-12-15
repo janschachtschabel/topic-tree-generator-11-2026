@@ -2,7 +2,7 @@
 
 ## 3.1.0 (2026-12-15)
 
-Taken over from the GitLab branch `flexibilität-bildungsstufe` (Manuel Kummerländer); no GitLab release yet.
+GitLab `0.6.0` is built from this version. Taken over from the GitLab branch `flexibilität-bildungsstufe` (Manuel Kummerländer).
 
 Deployment context instead of a built-in school default (plan `docs/plans/2026-12-11-einsatzkontext.md`): the service
 can serve platforms outside school (university, vocational and adult education, companies, administrations,
