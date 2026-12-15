@@ -454,9 +454,24 @@ def test_ui_contexts_carry_what_each_preset_fills_so_the_form_can_show_it() -> N
     contexts = {c["id"]: c for c in client.get("/ui/presets").json()["contexts"]}
     for preset_id, preset in load_presets(BUNDLED_DIR).items():
         ctx = contexts[preset_id]
-        assert ctx["shape"] == (preset.shape.model_dump(exclude_none=True) if preset.shape else None), preset_id
+        assert (ctx["shape"] is None) == (preset.shape is None), preset_id
         assert ctx["hints"] == preset.hints.model_dump(exclude_none=True), preset_id
         assert ctx["frame"] == preset.frame.model_dump(exclude_none=True, exclude_defaults=True), preset_id
     assert contexts["schule"]["shape"]["depth"] == 3
+    assert contexts["schule"]["shape"]["main_topics"] == {"min": 5, "max": 15}
     assert contexts["hochschule"]["hints"]["order"]
     assert contexts["schule"]["frame"]["educational_context_uri"][0].endswith("/schule")
+
+
+def test_ui_context_shape_is_what_the_service_applies_for_partial_presets_and_operator_limits(tmp_path) -> None:
+    # Review 15.12.2026: a preset with only `depth` showed the Shape model defaults (6-12) although the service fills
+    # the rest from its neutral shape (5-15), and operator caps were ignored.
+    import json
+
+    (tmp_path / "flach.json").write_text(json.dumps({"name": "Flach", "shape": {"depth": 3}}), encoding="utf-8")
+    settings = Settings(_env_file=None, ui_enabled=True, presets_dir=tmp_path, max_tree_depth=2, max_nodes_per_level=12)
+    contexts = TestClient(create_app(settings)).get("/ui/presets").json()["contexts"]
+    shape = {c["id"]: c for c in contexts}["flach"]["shape"]
+    assert shape["depth"] == 2
+    assert shape["main_topics"] == {"min": 5, "max": 12}
+    assert shape["children"] == {"min": 3, "max": 8}

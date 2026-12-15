@@ -27,9 +27,12 @@ function load() {
   vm.runInContext(fs.readFileSync(path.join(STATIC, "ctxhints.js"), "utf8"), ctx);
   const t = (key, vars) => `${key}${vars ? JSON.stringify(vars) : ""}`;
   const state = { task: "topic", contexts: [SCHULE, HOCHSCHULE], vocabIndex: { [SCHULE.frame.educational_context_uri[0]]: "Schule" } };
-  const show = (id) => { el("f-ctx-preset").value = id; ctx.window.TopicTreeCtxHints.apply(state, el, t); };
+  const show = (id, payload = { mode: "create", use_case: "topic" }) => {
+    el("f-ctx-preset").value = id;
+    ctx.window.TopicTreeCtxHints.apply(state, el, t, payload);
+  };
   show.state = state;
-  return { els, el, show };
+  return { els, el, show, ctxHints: () => ctx.window.TopicTreeCtxHints };
 }
 
 test("a context's shape, stage and hints appear as placeholders and in a summary", () => {
@@ -68,17 +71,60 @@ test("an unknown context id (e.g. from an old base) changes nothing", () => {
 });
 
 test("inputs with their own structure keep their shape, so the context's shape is not offered there", () => {
-  // Server rule (effective.recommended_shape): documents, folders and structure materials bring their own structure.
-  for (const [task, box] of [["document", null], ["folders", null], ["contents", null], ["topic", "x-document"],
-    ["topic", "x-folders"], ["topic", "x-structure-materials"]]) {
+  // Server rule (effective.has_structure_inputs), decided from the request being built.
+  const doc = { mode: "create", use_case: "topic", items: [{ title: "Lehrplan", use: ["structure"] }] };
+  for (const payload of [
+    { mode: "create", use_case: "document" }, { mode: "create", use_case: "folders" }, { mode: "create", use_case: "contents" },
+    doc, { mode: "create", use_case: "topic", folders: [{ title: "A" }] },
+    { mode: "create", use_case: "topic", folders: [{ title: "A" }], folders_use: ["structure"] },
+  ]) {
     const { el, show } = load();
-    el("x-document").checked = el("x-folders").checked = el("x-structure-materials").checked = false;
-    if (box) el(box).checked = true;
-    show.state.task = task;
-    show("schule");
-    assert.equal(el("f-depth").placeholder, "base-f-depth", `${task} ${box}`);
+    show("schule", payload);
+    assert.equal(el("f-depth").placeholder, "base-f-depth", JSON.stringify(payload));
     assert.equal(el("f-context").options[0].textContent, 'select.fromCtx{"label":"Schule"}', "the frame still applies");
     assert.match(el("ctx-preset-summary").textContent, /ctx\.shapeFromInput/);
     assert.doesNotMatch(el("ctx-preset-summary").textContent, /ctx\.depth/);
   }
+  for (const payload of [
+    { mode: "create", use_case: "topic", folders: [{ title: "A" }], folders_use: ["content"] },
+    { mode: "create", use_case: "topic", items: [{ title: "Video" }] },
+    { mode: "refine", use_case: null, folders: [{ title: "A" }] },
+  ]) {
+    const { el, show } = load();
+    show("schule", payload);
+    assert.equal(el("f-depth").placeholder, "3", JSON.stringify(payload));
+  }
+});
+
+test("the summary leaves out what the form already sets", () => {
+  const { el, show } = load();
+  el("f-depth").value = "2";
+  el("f-context").value = "http://w3id.org/openeduhub/vocabs/educationalContext/hochschule";
+  show("schule");
+  const line = el("ctx-preset-summary").textContent;
+  assert.doesNotMatch(line, /ctx\.depth/);
+  assert.doesNotMatch(line, /ctx\.stage/);
+  assert.match(line, /ctx\.main/);
+});
+
+test("switching the context on a base empties the fields that still hold the previous context's values", () => {
+  // Review 15.12.2026: the service drops the old preset's values (effective._without_preset); the form kept them.
+  const { el, show, ctxHints } = load();
+  show.state.currentTree = { collection: [] };
+  show.state.loadedFrame = { educational_context_uri: [SCHULE.frame.educational_context_uri[0]] };
+  el("f-depth").value = "3";
+  el("f-main-max").value = "12";
+  el("f-context").value = SCHULE.frame.educational_context_uri[0];
+  ctxHints().clearPrevious(show.state, el, "schule");
+  assert.equal(el("f-depth").value, "", "equal to the old context: emptied");
+  assert.equal(el("f-main-max").value, "12", "changed by hand: kept");
+  assert.equal(el("f-context").value, "");
+  assert.deepEqual([...show.state.loadedFrame.educational_context_uri], []);
+});
+
+test("without a base, switching the context leaves the fields alone", () => {
+  const { el, show, ctxHints } = load();
+  el("f-depth").value = "3";
+  ctxHints().clearPrevious(show.state, el, "schule");
+  assert.equal(el("f-depth").value, "3");
 });

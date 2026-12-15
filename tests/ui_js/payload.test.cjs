@@ -117,12 +117,14 @@ test("refine takes use_case from the base tree and sends feedback", () => {
   throwsKey(() => B.build(form({ task: "refine" })), "err.currentTreeRequired");
 });
 
-test("partial shape ranges are completed like before", () => {
+test("a single range bound is sent alone, so the service completes it from the preset or base", () => {
+  // Review 15.12.2026: the UI filled the other bound with fixed numbers (6/12, 3/8) while the form showed the
+  // deployment context's bound as placeholder (e.g. 5) - the request differed from what the page promised.
   const p = B.build(form({ shape: { depth: 2, mainMax: 4, childMin: 3, extraGeneral: true } }));
   assert.deepEqual(p.shape, {
     depth: 2,
-    main_topics: { min: 4, max: 4 },
-    children: { min: 3, max: 8 },
+    main_topics: { max: 4 },
+    children: { min: 3 },
     extra_topics: ["general"],
   });
   assert.equal(B.build(form()).shape, undefined);

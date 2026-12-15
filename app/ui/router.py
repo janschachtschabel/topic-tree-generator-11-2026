@@ -8,8 +8,10 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
-from app.presets import presets_in
-from app.settings import get_settings
+from app.pipeline.effective import recommended_shape
+from app.presets import Preset, presets_in
+from app.schemas.request_v2 import TopicTreeRequestV2
+from app.settings import Settings, get_settings
 from app.ui.presets import PRESETS
 from app.version import service_version
 from app.vocab.labels import scheme_options
@@ -58,6 +60,17 @@ def _versioned_index() -> str:
     return _ASSET_LINK.sub(link, (_STATIC / "index.html").read_text(encoding="utf-8"))
 
 
+# A plain topic request: the case in which a preset's shape applies (structure inputs keep their own).
+_PLAIN_TOPIC = TopicTreeRequestV2(mode="create", use_case="topic", topic="-")
+
+
+def _context_shape(preset: Preset, settings: Settings) -> dict | None:
+    """The shape the service applies for this preset (neutral fill-in, operator caps), or None if it sets none."""
+    if preset.shape is None:
+        return None
+    return recommended_shape(_PLAIN_TOPIC, settings, preset).model_dump(exclude_none=True)
+
+
 @router.get("/ui")
 async def ui_redirect() -> RedirectResponse:
     return RedirectResponse(url="/ui/", status_code=307)
@@ -97,7 +110,7 @@ async def ui_presets(request: Request) -> JSONResponse:
                     # What the preset fills where the form leaves a field empty (shown as placeholders).
                     "frame": preset.frame.model_dump(exclude_none=True, exclude_defaults=True),
                     "hints": preset.hints.model_dump(exclude_none=True),
-                    "shape": preset.shape.model_dump(exclude_none=True) if preset.shape else None,
+                    "shape": _context_shape(preset, settings),
                 }
                 for preset_id, preset in sorted(presets_in(settings.presets_dir).items())
             ],
