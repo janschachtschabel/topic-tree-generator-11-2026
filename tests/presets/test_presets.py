@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from app.presets import BUNDLED_DIR, PresetError, load_presets
+from app.vocab.labels import is_known
 
 
 def write(directory: Path, name: str, data: object) -> None:
@@ -87,3 +88,11 @@ def test_an_empty_presets_dir_setting_means_the_bundled_presets() -> None:
 
     assert Settings(_env_file=None, presets_dir="").presets_dir is None
     assert "schule" in presets_in(None)
+
+
+def test_the_hochschule_preset_uses_a_known_level_and_a_discipline_order() -> None:
+    uni = load_presets(BUNDLED_DIR)["hochschule"]
+    assert uni.frame.educational_context_uri == ["http://w3id.org/openeduhub/vocabs/educationalContext/hochschule"]
+    assert is_known(uni.frame.educational_context_uri[0])
+    assert uni.hints.order and "Teilgebiete" in uni.hints.order
+    assert uni.shape is not None and uni.shape.depth == 3

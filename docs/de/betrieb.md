@@ -106,7 +106,7 @@ zwei Compose-Dateien (README, Abschnitt *Installation & Docker*).
   `SERVICE_API_KEYS` in ein Secret, das `config.existingSecret` nennt.
 - **Verweise (`items_ref`, `fulltext.ref`):** aus, solange `config.refAllowedHosts` leer ist. Erlaubte Hosts werden
   nur über HTTPS auf Port 443 geladen, mit `refMaxBytes` (10 MiB) und `refTimeoutSeconds` (20 s) je Verweis.
-- **Einsatzkontexte (`preset`):** ohne `config.presets` gelten die mitgelieferten (`schule`, `elementarbereich`,
+- **Einsatzkontexte (`preset`):** ohne `config.presets` gelten die mitgelieferten (`schule`, `hochschule`, `elementarbereich`,
   `erwachsenenbildung`, `organisation`, `redaktion`). Einträge unter `config.presets` (Name: Preset wie in einer
   `<name>.json`, siehe [`api.md`](api.md)) werden als ConfigMap nach `/etc/topic-tree/presets` eingehängt und
   **ersetzen** die mitgelieferten; wer sie behalten will, übernimmt sie in die Werte. Ein fehlerhaftes Preset

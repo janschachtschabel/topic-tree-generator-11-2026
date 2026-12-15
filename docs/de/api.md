@@ -125,7 +125,7 @@ geben drei Wege vor, die sich kombinieren lassen:
   gesendetes Feld zählt auch dann, wenn es leer ist. Vorgaben des Aufrufers gehen immer vor. Bringen die Eingaben
   eine eigene Struktur mit (`document`, `folders`, `contents` oder `topic` mit Struktur-Einträgen), bestimmen sie die
   Tiefe, und das Ordnungsprinzip des Presets ist dort nur eine Empfehlung; es steht nie in `hints.order`, und
-  `metadata.generation.structure.source` ist `preset`, wenn es einen selbst entworfenen Baum geordnet hat. Mitgeliefert: `schule`, `elementarbereich` (2 Ebenen, 5–10 Hauptthemen),
+  `metadata.generation.structure.source` ist `preset`, wenn es einen selbst entworfenen Baum geordnet hat. Mitgeliefert: `schule`, `hochschule` (3 Ebenen, 5–15 Hauptthemen, geordnet nach Teilgebieten des Fachs), `elementarbereich` (2 Ebenen, 5–10 Hauptthemen),
   `erwachsenenbildung`, `organisation`, `redaktion` (je 2 Ebenen, 5–12). Ein unbekannter Name ergibt 422
   `PRESET_UNKNOWN` mit den bekannten Namen in `details.known`.
 

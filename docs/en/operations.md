@@ -105,7 +105,7 @@ confirms them. Every value is explained with `## @param` in
   `SERVICE_API_KEYS` belong in a secret named by `config.existingSecret`.
 - **References (`items_ref`, `fulltext.ref`):** off while `config.refAllowedHosts` is empty. Allowed hosts are only
   loaded over HTTPS on port 443, with `refMaxBytes` (10 MiB) and `refTimeoutSeconds` (20 s) per reference.
-- **Deployment contexts (`preset`):** without `config.presets` the bundled ones apply (`schule`,
+- **Deployment contexts (`preset`):** without `config.presets` the bundled ones apply (`schule`, `hochschule`,
   `elementarbereich`, `erwachsenenbildung`, `organisation`, `redaktion`). Entries under `config.presets` (name: preset
   as in a `<name>.json`, see [`api.md`](api.md)) are mounted as a ConfigMap at `/etc/topic-tree/presets` and
   **replace** the bundled ones; copy those into the values to keep them. A broken preset stops the pod from starting

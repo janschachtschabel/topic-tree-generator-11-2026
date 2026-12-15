@@ -125,7 +125,7 @@ and they combine:
   field counts even when empty. The caller's settings always win. When the inputs bring their own structure
   (`document`, `folders`, `contents`, or `topic` with structure items), they decide the depth and the preset's order
   principle is only a recommendation there; it never appears in `hints.order`, and
-  `metadata.generation.structure.source` is `preset` when it ordered a tree the service designed. Bundled: `schule`, `elementarbereich` (2 levels, 5–10 main topics), `erwachsenenbildung`,
+  `metadata.generation.structure.source` is `preset` when it ordered a tree the service designed. Bundled: `schule`, `hochschule` (3 levels, 5–15 main topics, ordered by subfields of the discipline), `elementarbereich` (2 levels, 5–10 main topics), `erwachsenenbildung`,
   `organisation`, `redaktion` (2 levels, 5–12 each). An unknown name gives 422 `PRESET_UNKNOWN` with the known names
   in `details.known`.
 
