@@ -44,6 +44,7 @@ def _versioned_index() -> str:
 
     no-cache alone does not reach copies a browser cached before it was sent (heuristic freshness); a new URL per
     file content makes such copies unreachable, so page and scripts can never come from different versions.
+    Computed once per process: the files only change with a new image (a restart).
     """
 
     def link(match: re.Match[str]) -> str:
