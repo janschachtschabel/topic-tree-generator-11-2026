@@ -53,7 +53,7 @@ helm upgrade --install topic-tree \
 ```
 
 `3.0.0` is the first release with this chart layout; the older chart `2.2.0` still has the old values. GitLab numbers
-its releases separately (GitLab `0.5.0` = GitHub `3.0.0`, GitLab `0.5.1` = GitHub `3.0.1`, image and chart under `docker.edu-sharing.com`). The
+its releases separately (GitLab `0.5.0` = GitHub `3.0.0`, GitLab `0.5.1` = GitHub `3.0.1`, GitLab `0.6.0` = GitHub `3.1.0`, image and chart under `docker.edu-sharing.com`). The
 service runs in the b-api's namespace (the Leitfaden's assumption until T6 decides); in a namespace of its own set
 `config.bApiBaseUrl` to the b-api's address and use the `extraIngress` block instead of `networkPolicy.clients`.
 
