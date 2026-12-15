@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.1.1 (2026-12-15)
+
+GitLab `0.6.1` is built from this version.
 
 Fixed
 - Test UI: page, scripts and `/ui/presets` are sent with `Cache-Control: no-cache`, so after an update a browser no
