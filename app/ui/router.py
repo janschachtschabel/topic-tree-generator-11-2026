@@ -28,7 +28,7 @@ _ASSETS: dict[str, str] = {
 }
 
 router = APIRouter(include_in_schema=False)
-# Revalidate on every load (cheap via ETag): after an update the page and its scripts must never mix versions.
+# Revalidate on every load: after an update the page and its scripts must never mix versions (test UI, ~160 KB).
 _NO_CACHE = {"Cache-Control": "no-cache"}
 
 
