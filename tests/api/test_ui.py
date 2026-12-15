@@ -390,3 +390,27 @@ def test_answer_headings_can_take_focus_after_a_request() -> None:
         assert 'tabindex="-1"' in re.search(rf'<[^>]*\bid="{ident}"[^>]*>', html).group(0), ident
     app = (static / "app.js").read_text(encoding="utf-8")
     assert '"result-heading" : "error-title"' in app and "$(focusId).focus()" in app
+
+
+def test_ui_offers_the_deployment_context_presets_and_no_teacher_default() -> None:
+    client = _client(ui_enabled=True)
+    contexts = client.get("/ui/presets").json()["contexts"]
+    ids = [c["id"] for c in contexts]
+    assert ids == sorted(ids) and {"schule", "hochschule", "elementarbereich", "organisation"} <= set(ids)
+    assert all(c["name"] for c in contexts)
+    html = client.get("/ui/").text
+    i18n = client.get("/ui/assets/i18n.js").text
+    assert 'id="f-ctx-preset"' in html
+    # Without a role the service names no audience any more (neutral default), so the UI must not promise teachers.
+    assert "Standard (Lehrkräfte)" not in html + i18n and "default (teachers)" not in i18n
+
+
+def test_ui_kita_example_gets_its_flat_shape_from_the_elementarbereich_preset() -> None:
+    # Since the keyword rules are gone, only the preset makes a Kita tree flat (2 levels) without a shape.
+    from app.pipeline.effective import effective_request
+    from app.schemas.request_v2 import TopicTreeRequestV2
+    from app.ui.presets import PRESETS
+
+    kita = next(p for p in PRESETS if p["id"] == "topic_kita")
+    assert kita["payload"]["preset"] == "elementarbereich"
+    assert effective_request(TopicTreeRequestV2.model_validate(kita["payload"])).shape.depth == 2

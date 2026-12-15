@@ -105,6 +105,11 @@
         <fieldset class="group">
           <legend class="group-label" data-i18n="sec.frame">Rahmen</legend>
           <div class="field">
+            <label for="f-ctx-preset" data-i18n="field.ctxPreset">Einsatzkontext</label>
+            <select id="f-ctx-preset"><option value="" data-i18n="select.noCtxPreset">– keiner (neutral) –</option></select>
+            <p id="ctx-preset-help" class="help-text" data-i18n="help.ctxPreset">Füllt Bildungsstufe, Zweck, Ordnungsprinzip und Form, soweit unten nichts gesetzt ist.</p>
+          </div>
+          <div class="field">
             <label for="f-discipline" data-i18n="field.disciplines">Fächer (mehrfach)</label>
             <select id="f-discipline"><option value="" data-i18n="select.addDiscipline">– Fach hinzufügen –</option></select>
             <div id="discipline-chips" class="chip-list" hidden></div>
@@ -115,7 +120,7 @@
           </div>
           <div class="field">
             <label for="f-role" data-i18n="field.role">Zielgruppe</label>
-            <select id="f-role"><option value="" data-i18n="select.defaultRole">– Standard (Lehrkräfte) –</option></select>
+            <select id="f-role"><option value="" data-i18n="select.defaultRole">– keine Angabe –</option></select>
           </div>
           <p id="frame-help" class="help-text" data-i18n="help.frame">Steuert Sprache, Tiefe und Breite und wird an jedem Knoten als Metadatum gesetzt.</p>
         </fieldset>

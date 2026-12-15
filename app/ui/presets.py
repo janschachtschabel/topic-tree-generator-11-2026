@@ -58,10 +58,11 @@ TOPIC_PRESETS: list[dict[str, Any]] = [
         "id": "topic_kita",
         "task": "topic",
         "title": "Kita: Jahreszeiten erleben",
-        "summary": "Elementarbereich ohne Form-Vorgabe: Der Dienst wählt flache 2 Ebenen und kindgerechte Themen.",
+        "summary": "Einsatzkontext „elementarbereich“ ohne Form-Vorgabe: flache 2 Ebenen und kindgerechte Themen.",
         "payload": {
             "mode": "create",
             "use_case": "topic",
+            "preset": "elementarbereich",
             "topic": "Jahreszeiten in der Kita: Natur, Wetter und Feste im Jahreslauf",
             "frame": frame([DISC_SACHUNTERRICHT], CTX_ELEMENTAR),
             "hints": {"context": "Kinder von 3 bis 6 Jahren, Projektarbeit draußen", "description_length": 40},

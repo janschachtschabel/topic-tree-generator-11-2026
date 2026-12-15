@@ -267,3 +267,15 @@ test("assign task: refine with assign_only, no feedback, no shape, materials req
   throwsKey(() => B.build(form({ task: "assign", currentTree: base, extras: { contentMaterials: true } })), "err.assignItemsRequired");
   throwsKey(() => B.build(form({ task: "assign", extras: { contentMaterials: true }, materialsB: "X" })), "err.currentTreeRequired");
 });
+
+test("a chosen deployment context goes out as preset, none sends no preset", () => {
+  assert.equal(B.build(form({ preset: "schule" })).preset, "schule");
+  assert.equal("preset" in B.build(form({ preset: "" })), false);
+  assert.equal("preset" in B.build(form()), false);
+});
+
+test("a refine does not resend the preset its base was made with", () => {
+  const base = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic", preset: "hochschule" } };
+  assert.equal("preset" in B.build(form({ task: "refine", currentTree: base, preset: "hochschule" })), false);
+  assert.equal(B.build(form({ task: "refine", currentTree: base, preset: "schule" })).preset, "schule");
+});

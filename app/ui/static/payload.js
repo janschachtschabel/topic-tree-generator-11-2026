@@ -204,6 +204,7 @@
   /** Refine inherits hints, options and shape from the base when they are left out; only send what changed. */
   function inheritUnchanged(payload, generation) {
     if (!generation) return;
+    if (payload.preset && payload.preset === generation.preset) delete payload.preset; // inherited by the service
     if (sameAs(payload.hints, generation.hints)) delete payload.hints;
     if (payload.shape && sameAs(payload.shape, generation.shape)) delete payload.shape;
     const stored = generation.options;
@@ -266,6 +267,7 @@
     if (!task) throw fail("err.unknownTask");
     const extras = form.extras || {};
     const payload = { mode: task.mode, use_case: task.useCase, frame: form.frame };
+    if (text(form.preset)) payload.preset = text(form.preset);
     const onBase = form.task === "refine" || form.task === "assign";
     if (onBase) {
       const tree = form.currentTree;
