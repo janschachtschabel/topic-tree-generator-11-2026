@@ -286,3 +286,11 @@ test("choosing no deployment context on a base with a preset sends null, so the 
   const plain = { collection: [{ key: "k", title: "K" }], generation: { use_case: "topic" } };
   assert.equal("preset" in B.build(form({ task: "refine", currentTree: plain, preset: "" })), false);
 });
+
+test("with a deployment context, empty frame lists stay out so the preset can fill them", () => {
+  const p = B.build(form({ preset: "hochschule" }));
+  assert.deepEqual(p.frame, { discipline_uri: ["d"] });
+  const none = B.build(form({ preset: "schule", frame: { discipline_uri: [], educational_context_uri: [], intended_end_user_role_uri: [] } }));
+  assert.equal("frame" in none, false);
+  assert.deepEqual(B.build(form()).frame.educational_context_uri, []);
+});

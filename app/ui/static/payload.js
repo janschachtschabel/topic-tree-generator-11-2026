@@ -13,17 +13,6 @@
     refine: { mode: "refine", useCase: null },
   };
 
-  const REQUIRED = {
-    add: ["title"],
-    remove: ["key"],
-    rename: ["key", "title"],
-    edit: ["key", "description"],
-    move: ["key"],
-    merge: ["keys", "title"],
-    split: ["key", "hint"],
-    describe: ["key"],
-  };
-
   function fail(key, vars = {}) {
     const err = new Error(key);
     err.vars = vars;
@@ -213,47 +202,9 @@
     }
   }
 
-  function changeFromRow(row) {
-    const out = { op: row.op };
-    if (row.op === "add") {
-      out.title = text(row.title);
-      if (text(row.parent)) out.parent = text(row.parent);
-    } else if (row.op === "merge") {
-      out.keys = [...row.keys];
-      out.title = text(row.title);
-    } else {
-      out.key = text(row.key);
-      if (row.op === "rename") out.title = text(row.title);
-      if (row.op === "edit") out.properties = { ...(row.otherProps || {}), "cm:description": [text(row.description)] };
-      if (row.op === "move") out.to = text(row.to) || null;
-      if (row.op === "split") out.hint = text(row.hint);
-      if (row.op === "describe" && text(row.basis)) out.hint = text(row.basis);
-    }
-    return out;
-  }
-
-  /** Change-editor rows -> `feedback.changes`; errors name the 1-based row and the missing field. */
-  function validateChanges(rows) {
-    const changes = [];
-    const errors = [];
-    (rows || []).forEach((row, index) => {
-      const required = REQUIRED[row.op];
-      if (!required) {
-        errors.push({ row: index + 1, field: "op" });
-        return;
-      }
-      const missing = required.filter((field) =>
-        field === "keys" ? (row.keys || []).filter(Boolean).length < 2 : !text(row[field]),
-      );
-      for (const field of missing) errors.push({ row: index + 1, field });
-      if (!missing.length) changes.push(changeFromRow({ ...row, keys: (row.keys || []).filter(Boolean) }));
-    });
-    return { changes, errors };
-  }
-
   function buildFeedback(feedback) {
     const f = feedback || {};
-    const { changes, errors } = validateChanges(f.rows);
+    const { changes, errors } = Parsers.validateChanges(f.rows);
     if (errors.length) throw fail("err.changeField", errors[0]);
     const out = {};
     if (text(f.text)) out.text = text(f.text);
@@ -262,12 +213,21 @@
     return Object.keys(out).length ? out : undefined;
   }
 
+  /** A chosen context goes out as `preset`; empty frame lists stay out so that the preset can fill them. */
+  function withPreset(payload, preset) {
+    if (!text(preset)) return;
+    payload.preset = text(preset);
+    const frame = Object.fromEntries(Object.entries(payload.frame || {}).filter(([, uris]) => uris.length));
+    if (Object.keys(frame).length) payload.frame = frame;
+    else delete payload.frame;
+  }
+
   function build(form) {
     const task = TASKS[form.task];
     if (!task) throw fail("err.unknownTask");
     const extras = form.extras || {};
     const payload = { mode: task.mode, use_case: task.useCase, frame: form.frame };
-    if (text(form.preset)) payload.preset = text(form.preset);
+    withPreset(payload, form.preset);
     const onBase = form.task === "refine" || form.task === "assign";
     if (onBase) {
       const tree = form.currentTree;
@@ -295,7 +255,7 @@
     return payload;
   }
 
-  const api = { build, validateChanges, TASKS };
+  const api = { build, validateChanges: Parsers.validateChanges, TASKS };
   if (typeof module === "object" && module.exports) module.exports = api;
   if (typeof window === "object") window.TopicTreePayload = api;
 })();
