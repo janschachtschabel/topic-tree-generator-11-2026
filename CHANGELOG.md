@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Fixed
+- Test UI: page, scripts and `/ui/presets` are sent with `Cache-Control: no-cache`, so after an update a browser no
+  longer mixes the new page with cached old scripts (raw i18n keys, empty deployment-context list).
+
 ## 3.1.0 (2026-12-15)
 
 GitLab `0.6.0` is built from this version. Taken over from the GitLab branch `flexibilität-bildungsstufe` (Manuel Kummerländer).

@@ -414,3 +414,11 @@ def test_ui_kita_example_gets_its_flat_shape_from_the_elementarbereich_preset() 
     kita = next(p for p in PRESETS if p["id"] == "topic_kita")
     assert kita["payload"]["preset"] == "elementarbereich"
     assert effective_request(TopicTreeRequestV2.model_validate(kita["payload"])).shape.depth == 2
+
+
+def test_ui_page_and_assets_are_revalidated_so_an_update_never_mixes_old_and_new_files() -> None:
+    # Regression 15.12.2026: after an update a browser showed the new index.html with cached old scripts (raw i18n
+    # keys, empty preset list), because the files had no Cache-Control and were reused heuristically.
+    client = _client(ui_enabled=True)
+    for path in ("/ui/", "/ui/assets/i18n.js", "/ui/assets/boot.js", "/ui/assets/styles.css", "/ui/presets"):
+        assert client.get(path).headers.get("cache-control") == "no-cache", path
