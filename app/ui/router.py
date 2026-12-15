@@ -24,6 +24,7 @@ _ASSETS: dict[str, str] = {
     "changes.js": "application/javascript; charset=utf-8",
     "result.js": "application/javascript; charset=utf-8",
     "presetitems.js": "application/javascript; charset=utf-8",
+    "ctxhints.js": "application/javascript; charset=utf-8",
     "form.js": "application/javascript; charset=utf-8",
     "app.js": "application/javascript; charset=utf-8",
     "base.js": "application/javascript; charset=utf-8",
@@ -89,7 +90,15 @@ async def ui_presets(request: Request) -> JSONResponse:
             "presets": PRESETS,
             # Deployment contexts of POST /v2/topic-tree (`preset`), not the request examples above.
             "contexts": [
-                {"id": preset_id, "name": preset.name, "description": preset.description}
+                {
+                    "id": preset_id,
+                    "name": preset.name,
+                    "description": preset.description,
+                    # What the preset fills where the form leaves a field empty (shown as placeholders).
+                    "frame": preset.frame.model_dump(exclude_none=True, exclude_defaults=True),
+                    "hints": preset.hints.model_dump(exclude_none=True),
+                    "shape": preset.shape.model_dump(exclude_none=True) if preset.shape else None,
+                }
                 for preset_id, preset in sorted(presets_in(settings.presets_dir).items())
             ],
             "vocabs": {

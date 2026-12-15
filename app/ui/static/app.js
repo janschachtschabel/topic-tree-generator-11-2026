@@ -12,6 +12,7 @@
   const state = {
     task: "topic",
     presets: [],
+    contexts: [],
     vocabIndex: {},
     disciplineUris: [],
     lockedKeys: new Set(),
@@ -126,6 +127,7 @@
   function refresh() {
     F().syncVisibility(state);
     renderChips();
+    window.TopicTreeCtxHints.apply(state, $, t);
     if (state.jsonOverride) return;
     try {
       $("f-json").value = JSON.stringify(window.TopicTreePayload.build(F().readForm(state)), null, 2);

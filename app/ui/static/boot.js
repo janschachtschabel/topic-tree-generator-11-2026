@@ -149,6 +149,7 @@
       option.title = ctx.description || "";
       $("f-ctx-preset").appendChild(option);
     }
+    state.contexts = data.contexts || [];
     state.presets = data.presets;
   }
 

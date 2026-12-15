@@ -444,3 +444,19 @@ def test_ui_page_links_every_asset_by_content_hash_so_old_cached_copies_are_neve
         asset = client.get(f"/ui/assets/{name}?v={version}")
         assert asset.status_code == 200, name
         assert asset.headers.get("cache-control") == "no-cache", name
+
+
+def test_ui_contexts_carry_what_each_preset_fills_so_the_form_can_show_it() -> None:
+    # Jan 15.12.2026: choosing a deployment context showed nothing in the depth/width or hint fields.
+    from app.presets import BUNDLED_DIR, load_presets
+
+    client = _client(ui_enabled=True)
+    contexts = {c["id"]: c for c in client.get("/ui/presets").json()["contexts"]}
+    for preset_id, preset in load_presets(BUNDLED_DIR).items():
+        ctx = contexts[preset_id]
+        assert ctx["shape"] == (preset.shape.model_dump(exclude_none=True) if preset.shape else None), preset_id
+        assert ctx["hints"] == preset.hints.model_dump(exclude_none=True), preset_id
+        assert ctx["frame"] == preset.frame.model_dump(exclude_none=True, exclude_defaults=True), preset_id
+    assert contexts["schule"]["shape"]["depth"] == 3
+    assert contexts["hochschule"]["hints"]["order"]
+    assert contexts["schule"]["frame"]["educational_context_uri"][0].endswith("/schule")
