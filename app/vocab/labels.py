@@ -47,8 +47,8 @@ def caller_label(uri: str, caller: Mapping[str, str] | None) -> str | None:
 
 
 def merge_labels(*layers: Mapping[str, str]) -> dict[str, str]:
-    """Merge label maps, later layers winning; keys that differ only in spelling (http/https, trailing slash) count
-    as the same URI, so an older spelling cannot shadow a newer label."""
+    """Merge label maps, later layers winning; keys that differ only in spelling (trailing slash, http/https for
+    w3id.org) count as the same URI, so an older spelling cannot shadow a newer label."""
     merged: dict[str, tuple[str, str]] = {}
     for layer in layers:
         for uri, name in layer.items():

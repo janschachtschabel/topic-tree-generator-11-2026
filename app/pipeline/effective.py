@@ -181,7 +181,9 @@ def _preset(name: str | None, settings: Settings | None) -> Preset | None:
 
 def _without_preset(generation: GenerationIn, req: TopicTreeRequestV2, settings: Settings | None) -> GenerationIn:
     """A refine that sends another preset (or null) drops what the old one put into the recorded generation, so the
-    new one (or the neutral default) applies; values the caller set on the base differ from the old preset's and stay."""
+    new one (or the neutral default) applies. Values the caller set on the base stay when they differ from the old
+    preset's; a value equal to it cannot be told apart and goes too. An old preset that no longer exists leaves its
+    values in place (only the shape is compared with the neutral default)."""
     old = _preset(generation.preset, settings)
     updates: dict = {}
     if old is not None and generation.frame is not None:
@@ -194,8 +196,10 @@ def _without_preset(generation: GenerationIn, req: TopicTreeRequestV2, settings:
     if old is not None and generation.hints is not None and old.hints.context == generation.hints.context:
         updates["hints"] = generation.hints.model_copy(update={"context": None})
     if generation.shape is not None:
+        # The base may have been built without the structure inputs this refine adds: compare with both.
+        plain = req.model_copy(update={"use_case": UseCase.topic, "items": None, "folders": None})
         recorded = _clamp_shape(generation.shape, settings).model_dump()
-        if recorded == recommended_shape(req, settings, old).model_dump():
+        if any(recorded == recommended_shape(r, settings, old).model_dump() for r in (req, plain)):
             updates["shape"] = None
     return generation.model_copy(update=updates)
 

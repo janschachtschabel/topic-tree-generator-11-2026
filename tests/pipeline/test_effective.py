@@ -306,3 +306,9 @@ def test_a_presets_extra_topics_survive_a_partly_sent_shape(tmp_path) -> None:
     eff = effective_request(_req(data), settings)
     assert eff.shape.depth == 3
     assert [e.value for e in eff.shape.extra_topics] == ["general"]
+
+
+def test_switching_the_preset_while_adding_a_structure_document_drops_the_old_presets_shape() -> None:
+    doc = {"id": "lp", "use": ["structure"], "fulltext": {"text": "# Wasser\n## Kreislauf"}}
+    eff = effective_request(_refine(_recorded("elementarbereich"), preset="schule", items=[doc]))
+    assert eff.shape.depth == 3

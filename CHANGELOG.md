@@ -34,9 +34,10 @@ Changed
   topics, 3–8 children). Callers that relied on the Kita or organisation shapes send `preset`.
 - `frame` is optional (default empty); a refine without `frame` inherits it like one with an empty `frame`.
 - Refine with another `preset` (or `null`) replaces what the old preset put into the recorded frame, context and
-  shape; values the caller set on the base stay. Labels merge per URI (http/https and trailing slash count as the same
-  URI, newer wins), also when the refine sends a frame with URIs. A preset's `extra_topics` survive a partly sent
-  `shape`. `current_tree.generation.preset` must match the preset name pattern.
+  shape; values the caller set on the base stay. A value equal to the old preset's counts as the preset's. Labels merge per URI
+  (trailing slash and, for w3id.org, http/https count as the same URI; newer wins), also when the refine sends a frame
+  with URIs. `extra_topics` left out of a partly sent `shape` come from the preset or, on refine, are inherited from
+  the base; send `[]` to remove them. `current_tree.generation.preset` must match the preset name pattern.
 - `options.auto_metadata` accepts candidates and item values from caller vocabularies (multi-valued `frame` with
   `frame.labels`) instead of dropping URIs the bundled snapshot does not know.
 - Test UI: an "Einsatzkontext" select sends `preset` (filled from the service's presets); on refine the base's preset

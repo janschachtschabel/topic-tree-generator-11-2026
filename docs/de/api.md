@@ -23,7 +23,7 @@ eingebaute Test-Oberfläche unter `/ui/` bereit (steuerbar über `UI_ENABLED=tru
 ```
 
 Wird `shape` weggelassen, wählt der Dienst Tiefe und Breite passend zum Aufruf:
-- **Reine Themenvorgabe (`use_case: "topic"` ohne Struktur-Items):** Empfehlungsrahmen je Zielgruppe (`5–15` Hauptknoten und max. `3` Ebenen für Schule/Berufsbildung/Hochschule; `5–10` bzw. `5–12` und max. `2` Ebenen für Elementarbereich bzw. Fortbildung/Organisationen). Gesetzte `extra_topics` (`general`, `methodology`) zählen regulär zur Gesamtzahl auf Ebene 1.
+- **Reine Themenvorgabe (`use_case: "topic"` ohne Struktur-Items):** die Form des gewählten `preset` (etwa `elementarbereich`: max. `2` Ebenen, `5–10` Hauptknoten), sonst neutral `5–15` Hauptknoten, `3–8` Unterknoten und max. `3` Ebenen. Gesetzte `extra_topics` (`general`, `methodology`) zählen regulär zur Gesamtzahl auf Ebene 1.
 - **Strukturgetriebene Eingaben (`document`, `contents`, `folders` sowie `topic` mit `"structure"`-Items):** Breite richtet sich nach dem Input bis `MAX_NODES_PER_LEVEL` (Standard `20`, z. B. Lehrplan mit 20 Themenfeldern), Tiefe bleibt auf `MAX_TREE_DEPTH` (Standard `3`) begrenzt.
 Eine Spanne mit nur einer Grenze (z. B. `"main_topics": {"max": 4}`) übernimmt die andere aus diesem Rahmen (bzw. aus
 `generation` bei `refine`) und passt sie so an, dass die gesendete Grenze gilt.

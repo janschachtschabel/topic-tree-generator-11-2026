@@ -23,7 +23,7 @@ For interactive testing in the browser, the optional built-in test UI is availab
 ```
 
 If `shape` is omitted, the service chooses depth and width to fit the call:
-- **Topic only (`use_case: "topic"` without structure items):** recommended range per audience (`5–15` main nodes and at most `3` levels for school, vocational education and higher education; `5–10` or `5–12` and at most `2` levels for early childhood education or further training/organisations). Requested `extra_topics` (`general`, `methodology`) count normally towards the total on level 1.
+- **Topic only (`use_case: "topic"` without structure items):** the shape of the chosen `preset` (e.g. `elementarbereich`: at most `2` levels, `5–10` main nodes), otherwise the neutral `5–15` main nodes, `3–8` children and at most `3` levels. Set `extra_topics` (`general`, `methodology`) count towards the level-1 total.
 - **Structure-driven input (`document`, `contents`, `folders`, and `topic` with `"structure"` items):** width follows the input up to `MAX_NODES_PER_LEVEL` (default `20`, e.g. a curriculum with 20 topic areas); depth stays limited to `MAX_TREE_DEPTH` (default `3`).
 A range with only one bound (e.g. `"main_topics": {"max": 4}`) takes the other bound from this range (or from
 `generation` for `refine`) and adjusts it so that the bound sent applies.
