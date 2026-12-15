@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.3 (2026-12-15)
+
+GitLab `0.6.3` is built from this version.
+
+Changed
+- Test UI: a chosen deployment context shows what it fills in. `/ui/presets` lists each context's `frame`, `hints`
+  and `shape`; the form shows them as placeholders of the empty shape and hint fields, as the empty option of the
+  education-level select, and as a summary line under the select. The request still sends only `preset`. Inputs with
+  their own structure (document, folders, structure materials) keep their shape, so no preset shape is shown there.
+
 ## 3.1.2 (2026-12-15)
 
 GitLab `0.6.2` is built from this version.
