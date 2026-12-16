@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.1.4 (2026-12-16)
+
+GitLab `0.6.4` is built from this version.
+
+Changed
+- Test UI: educational level and audience are multi-selects like the subjects (add-select plus chips). A loaded base
+  or example shows every value as a chip; the deployment context's stage shows in the select only while no stage of
+  the form's own replaces it. The API already took lists for all three frame fields.
+
+Fixed
+- Test UI: the first × click on a chip right after typing in a text field did nothing (the blur refresh rebuilt the
+  chips between mousedown and click).
+- Test UI: keyboard users could only add the first option of an add-select on browsers that fire `change` while
+  arrowing through a closed select (Chrome/Edge on Windows); after a key the value now commits on Enter or blur.
+
 ## 3.1.3 (2026-12-15)
 
 GitLab `0.6.3` is built from this version.
