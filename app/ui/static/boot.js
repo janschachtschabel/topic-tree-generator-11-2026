@@ -91,10 +91,8 @@
       $("f-ctx-preset").addEventListener(type, () => window.TopicTreeCtxHints.onContextPicked(state, $));
     }
     for (const { select, key } of app.CHIP_FIELDS) {
-      $(select).addEventListener("change", (e) => {
-        const uri = e.target.value;
-        if (uri && !state[key].includes(uri) && state[key].length < 20) state[key].push(uri);
-        e.target.value = "";
+      window.TopicTreeChips.bindAdder($(select), (uri) => {
+        if (!state[key].includes(uri) && state[key].length < 20) state[key].push(uri);
         app.refresh();
       });
     }

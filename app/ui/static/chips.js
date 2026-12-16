@@ -25,5 +25,30 @@
     }));
   }
 
-  window.TopicTreeChips = { render };
+  /** Calls `add(value)` once a value of the add-select `select` is really chosen, then empties the select. A mouse
+      pick from the open list commits on `change`. Keyboard browsing of a closed select also fires `change` (Chrome and
+      Edge on Windows), so after a key the value commits only on Enter or when the field is left. */
+  function bindAdder(select, add) {
+    let browsing = false;
+    const commit = () => {
+      browsing = false;
+      const value = select.value;
+      if (!value) return;
+      select.value = "";
+      add(value);
+    };
+    select.addEventListener("pointerdown", () => { browsing = false; });
+    select.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        if (e.preventDefault) e.preventDefault();
+        commit();
+      } else if (e.key !== "Tab") {
+        browsing = true;
+      }
+    });
+    select.addEventListener("change", () => { if (!browsing) commit(); });
+    select.addEventListener("blur", () => { if (browsing) commit(); });
+  }
+
+  window.TopicTreeChips = { render, bindAdder };
 })();
