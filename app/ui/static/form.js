@@ -48,19 +48,11 @@
 
   const FOLDER_EXTRA_TASKS = () => window.TopicTreePresetItems.FOLDER_EXTRA_TASKS;
 
-  /** A single select keeps the further values of a loaded frame as long as it still shows the first one. */
-  function selected(id, loaded) {
-    const value = $(id).value;
-    if (!value) return [];
-    return loaded && loaded[0] === value ? [...loaded] : [value];
-  }
-
   function readFrame(state) {
-    const loaded = state.loadedFrame || {};
     return {
       discipline_uri: [...state.disciplineUris],
-      educational_context_uri: selected("f-context", loaded.educational_context_uri),
-      intended_end_user_role_uri: selected("f-role", loaded.intended_end_user_role_uri),
+      educational_context_uri: [...state.contextUris],
+      intended_end_user_role_uri: [...state.roleUris],
     };
   }
 
@@ -140,7 +132,8 @@
     for (const [id, value] of Object.entries(VALUES)) $(id).value = value;
     for (const [id, value] of Object.entries(CHECKS)) $(id).checked = value;
     state.disciplineUris = [];
-    state.loadedFrame = {};
+    state.contextUris = [];
+    state.roleUris = [];
     state.lockedKeys = new Set();
     state.changes.setChanges([]);
     setBase(state, null);
@@ -185,12 +178,8 @@
   function applySettings(state, payload, setSelectValue) {
     const frame = payload.frame || {};
     state.disciplineUris = [...(frame.discipline_uri || [])];
-    state.loadedFrame = {
-      educational_context_uri: [...(frame.educational_context_uri || [])],
-      intended_end_user_role_uri: [...(frame.intended_end_user_role_uri || [])],
-    };
-    setSelectValue($("f-context"), (frame.educational_context_uri || [])[0] || "");
-    setSelectValue($("f-role"), (frame.intended_end_user_role_uri || [])[0] || "");
+    state.contextUris = [...(frame.educational_context_uri || [])];
+    state.roleUris = [...(frame.intended_end_user_role_uri || [])];
     setSelectValue($("f-ctx-preset"), payload.preset || "");
     $("f-topic").value = payload.topic || "";
     const shape = payload.shape || {};

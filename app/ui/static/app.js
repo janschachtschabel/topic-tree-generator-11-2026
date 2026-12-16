@@ -15,6 +15,8 @@
     contexts: [],
     vocabIndex: {},
     disciplineUris: [],
+    contextUris: [],
+    roleUris: [],
     lockedKeys: new Set(),
     currentTree: null,
     changes: null,
@@ -47,7 +49,7 @@
     return t(err.message, vars);
   }
 
-  // --- vocabulary selects and discipline chips -------------------------------------------------------------
+  // --- vocabulary selects and value chips ----------------------------------------------------------------
   function populateSelect(select, options, groupKey) {
     const target = groupKey ? document.createElement("optgroup") : select;
     if (groupKey) {
@@ -66,9 +68,19 @@
     select.value = uri || "";
   }
 
+  /** Multi-select vocabulary fields: the select adds a value, the chips below it list and remove the values. */
+  const CHIP_FIELDS = [
+    { select: "f-discipline", box: "discipline-chips", key: "disciplineUris" },
+    { select: "f-context", box: "context-chips", key: "contextUris" },
+    { select: "f-role", box: "role-chips", key: "roleUris" },
+  ];
+
   function renderChips() {
-    const box = $("discipline-chips");
-    box.replaceChildren(...state.disciplineUris.map((uri) => {
+    for (const field of CHIP_FIELDS) renderChipList($(field.box), field.key);
+  }
+
+  function renderChipList(box, key) {
+    box.replaceChildren(...state[key].map((uri) => {
       const name = state.vocabIndex[uri] || uri.split("/").pop();
       const chip = document.createElement("span");
       chip.className = "chip";
@@ -79,13 +91,13 @@
       rm.textContent = "×";
       rm.setAttribute("aria-label", t("chip.removeAria", { name }));
       rm.addEventListener("click", () => {
-        state.disciplineUris = state.disciplineUris.filter((u) => u !== uri);
+        state[key] = state[key].filter((u) => u !== uri);
         refresh();
       });
       chip.appendChild(rm);
       return chip;
     }));
-    box.hidden = state.disciplineUris.length === 0;
+    box.hidden = state[key].length === 0;
   }
 
   // --- task navigation, presets, JSON view -------------------------------------------------------------------
@@ -256,6 +268,6 @@
 
   window.TopicTreeApp = {
     state, $, t, setStatus, showFormError, populateSelect, setSelectValue, selectTask, applyPreset, refresh, submitForm,
-    renderSuccess, renderRaw, setJsonOverride, renderChips, renderBase, fillPresetSelect, TASKS,
+    renderSuccess, renderRaw, setJsonOverride, renderChips, CHIP_FIELDS, renderBase, fillPresetSelect, TASKS,
   };
 })();
