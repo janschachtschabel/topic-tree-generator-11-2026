@@ -80,24 +80,14 @@
   }
 
   function renderChipList(box, key) {
-    box.replaceChildren(...state[key].map((uri) => {
-      const name = state.vocabIndex[uri] || uri.split("/").pop();
-      const chip = document.createElement("span");
-      chip.className = "chip";
-      chip.append(name);
-      const rm = document.createElement("button");
-      rm.type = "button";
-      rm.className = "chip-remove";
-      rm.textContent = "×";
-      rm.setAttribute("aria-label", t("chip.removeAria", { name }));
-      rm.addEventListener("click", () => {
+    window.TopicTreeChips.render(box, state[key], {
+      label: (uri) => state.vocabIndex[uri] || uri.split("/").pop(),
+      removeAria: (name) => t("chip.removeAria", { name }),
+      onRemove: (uri) => {
         state[key] = state[key].filter((u) => u !== uri);
         refresh();
-      });
-      chip.appendChild(rm);
-      return chip;
-    }));
-    box.hidden = state[key].length === 0;
+      },
+    });
   }
 
   // --- task navigation, presets, JSON view -------------------------------------------------------------------
