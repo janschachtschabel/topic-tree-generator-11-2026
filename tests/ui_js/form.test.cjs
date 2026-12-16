@@ -72,6 +72,23 @@ test("a refine keeps every educational context and role of the base frame", () =
   const read = W.TopicTreeForm.readForm(state).frame;
   assert.deepEqual([...read.educational_context_uri], ["sek1", "sek2"]);
   assert.deepEqual([...read.intended_end_user_role_uri], ["teacher", "learner"]);
+  assert.deepEqual([...state.contextUris], ["sek1", "sek2"], "every stage is on screen as a chip");
+  assert.deepEqual([...state.roleUris], ["teacher", "learner"], "every audience is on screen as a chip");
+});
+
+test("stages and audiences are multi-selects like the subjects: the form sends every chosen value", () => {
+  // Jan 16.12.2026: education level, subject and audience must be multi-select throughout.
+  const { W, els, state } = load();
+  state.contextUris.push("sek1", "sek2");
+  state.roleUris.push("teacher", "learner");
+  els["f-context"].value = "ignored";
+  els["f-role"].value = "ignored";
+  const read = W.TopicTreeForm.readForm(state).frame;
+  assert.deepEqual([...read.educational_context_uri], ["sek1", "sek2"]);
+  assert.deepEqual([...read.intended_end_user_role_uri], ["teacher", "learner"]);
+  W.TopicTreeForm.resetFields(state);
+  assert.deepEqual([...state.contextUris], []);
+  assert.deepEqual([...state.roleUris], []);
 });
 
 test("an include term with a comma survives loading and reading", () => {

@@ -31,7 +31,7 @@
   const filled = ($, id) => String($(id).value ?? "").trim() !== "";
 
   /** Summary of what still comes from the context, leaving out what the form already sets. */
-  function summary(ctx, shape, stage, $, t) {
+  function summary(state, ctx, shape, stage, $, t) {
     const parts = [];
     if (ctx.shape && !Object.keys(shape).length) parts.push(t("ctx.shapeFromInput"));
     if (shape.depth && !filled($, "f-depth")) parts.push(t("ctx.depth", { n: shape.depth }));
@@ -41,7 +41,7 @@
     if (shape.children && !filled($, "f-child-min") && !filled($, "f-child-max")) {
       parts.push(t("ctx.children", { min: shape.children.min, max: shape.children.max }));
     }
-    if (stage && !filled($, "f-context")) parts.push(t("ctx.stage", { label: stage }));
+    if (stage && !(state.contextUris || []).length) parts.push(t("ctx.stage", { label: stage }));
     if (ctx.hints?.order && !filled($, "f-hint-order")) parts.push(t("ctx.order", { text: ctx.hints.order }));
     if (ctx.hints?.context && !filled($, "f-hint-context")) parts.push(t("ctx.context"));
     return parts.length ? t("ctx.summary", { parts: parts.join(" · ") }) : "";
@@ -63,9 +63,11 @@
     for (const [id, key] of Object.entries(HINT_FIELDS)) setPlaceholder($(id), ctx?.hints?.[key], t);
     const uri = (ctx?.frame?.educational_context_uri || [])[0];
     const stage = uri ? (state.vocabIndex || {})[uri] || uri : "";
+    // The context's stage shows in the add-select only while no stage of the form's own replaces it.
     const any = $("f-context").options[0];
-    if (any) any.textContent = stage ? t("select.fromCtx", { label: stage }) : t(any.dataset.i18n || "select.any");
-    const line = ctx ? summary(ctx, shape, stage, $, t) : "";
+    const inherited = stage && !(state.contextUris || []).length;
+    if (any) any.textContent = inherited ? t("select.fromCtx", { label: stage }) : t(any.dataset.i18n || "select.addContext");
+    const line = ctx ? summary(state, ctx, shape, stage, $, t) : "";
     // Rewritten only on change: the line is a live region and refresh() runs on every keystroke.
     if ($("ctx-preset-summary").textContent !== line) $("ctx-preset-summary").textContent = line;
     $("ctx-preset-summary").hidden = !line;
@@ -85,12 +87,7 @@
     }
     if (previous.hints?.context && text("f-hint-context") === previous.hints.context) $("f-hint-context").value = "";
     const uris = previous.frame?.educational_context_uri || [];
-    const loaded = state.loadedFrame?.educational_context_uri || [];
-    const shown = text("f-context") && loaded[0] === text("f-context") ? loaded : [text("f-context")].filter(Boolean);
-    if (uris.length && JSON.stringify(shown) === JSON.stringify(uris)) {
-      $("f-context").value = "";
-      if (state.loadedFrame) state.loadedFrame.educational_context_uri = [];
-    }
+    if (uris.length && JSON.stringify(state.contextUris || []) === JSON.stringify(uris)) state.contextUris = [];
   }
 
   /** Bound to both `input` and `change` of #f-ctx-preset, before the form's own listeners (target before bubbling):

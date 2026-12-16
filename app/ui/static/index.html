@@ -116,12 +116,14 @@
             <div id="discipline-chips" class="chip-list" hidden></div>
           </div>
           <div class="field">
-            <label for="f-context" data-i18n="field.context">Bildungsstufe</label>
-            <select id="f-context"><option value="" data-i18n="select.any">– beliebig –</option></select>
+            <label for="f-context" data-i18n="field.contexts">Bildungsstufen (mehrfach)</label>
+            <select id="f-context"><option value="" data-i18n="select.addContext">– Bildungsstufe hinzufügen –</option></select>
+            <div id="context-chips" class="chip-list" hidden></div>
           </div>
           <div class="field">
-            <label for="f-role" data-i18n="field.role">Zielgruppe</label>
-            <select id="f-role"><option value="" data-i18n="select.defaultRole">– keine Angabe –</option></select>
+            <label for="f-role" data-i18n="field.roles">Zielgruppen (mehrfach)</label>
+            <select id="f-role"><option value="" data-i18n="select.addRole">– Zielgruppe hinzufügen –</option></select>
+            <div id="role-chips" class="chip-list" hidden></div>
           </div>
           <p id="frame-help" class="help-text" data-i18n="help.frame">Steuert die Sprache und wird an jedem Knoten als Metadatum gesetzt.</p>
         </fieldset>
@@ -353,6 +355,7 @@
   <script src="/ui/assets/result.js" defer></script>
   <script src="/ui/assets/presetitems.js" defer></script>
   <script src="/ui/assets/ctxhints.js" defer></script>
+  <script src="/ui/assets/chips.js" defer></script>
   <script src="/ui/assets/form.js" defer></script>
   <script src="/ui/assets/app.js" defer></script>
   <script src="/ui/assets/base.js" defer></script>

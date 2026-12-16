@@ -90,12 +90,12 @@
     for (const type of ["input", "change"]) {
       $("f-ctx-preset").addEventListener(type, () => window.TopicTreeCtxHints.onContextPicked(state, $));
     }
-    $("f-discipline").addEventListener("change", (e) => {
-      const uri = e.target.value;
-      if (uri && !state.disciplineUris.includes(uri) && state.disciplineUris.length < 20) state.disciplineUris.push(uri);
-      e.target.value = "";
-      app.refresh();
-    });
+    for (const { select, key } of app.CHIP_FIELDS) {
+      window.TopicTreeChips.bindAdder($(select), (uri) => {
+        if (!state[key].includes(uri) && state[key].length < 20) state[key].push(uri);
+        app.refresh();
+      });
+    }
     $("f-fb-locked").addEventListener("input", (e) => {
       state.lockedKeys = new Set(e.target.value.split(",").map((s) => s.trim()).filter(Boolean));
     });

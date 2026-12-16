@@ -21,12 +21,12 @@ function load() {
   const els = {};
   const el = (id) => (els[id] ||= { id, value: "", placeholder: `base-${id}`, dataset: {}, textContent: "", hidden: false, options: [] });
   for (const id of ["f-hint-context", "f-hint-order"]) el(id).dataset.i18nPlaceholder = `ph.${id}`;
-  el("f-context").options = [{ value: "", textContent: "any", dataset: { i18n: "select.any" } }];
+  el("f-context").options = [{ value: "", textContent: "any", dataset: { i18n: "select.addContext" } }];
   const ctx = { window: {}, console };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(STATIC, "ctxhints.js"), "utf8"), ctx);
   const t = (key, vars) => `${key}${vars ? JSON.stringify(vars) : ""}`;
-  const state = { task: "topic", contexts: [SCHULE, HOCHSCHULE], vocabIndex: { [SCHULE.frame.educational_context_uri[0]]: "Schule" } };
+  const state = { task: "topic", contexts: [SCHULE, HOCHSCHULE], contextUris: [], vocabIndex: { [SCHULE.frame.educational_context_uri[0]]: "Schule" } };
   const show = (id, payload = { mode: "create", use_case: "topic" }) => {
     el("f-ctx-preset").value = id;
     ctx.window.TopicTreeCtxHints.apply(state, el, t, payload);
@@ -50,7 +50,7 @@ test("a context's shape, stage and hints appear as placeholders and in a summary
   assert.equal(el("f-hint-context").placeholder, "Hochschullehre und Studium");
   assert.equal(el("f-hint-order").placeholder, "Teilgebiete des Fachs");
   assert.equal(el("f-depth").placeholder, "base-f-depth", "a context without shape restores the default");
-  assert.equal(el("f-context").options[0].textContent, "select.any");
+  assert.equal(el("f-context").options[0].textContent, "select.addContext");
 });
 
 test("no context restores every default placeholder and hides the summary", () => {
@@ -99,29 +99,38 @@ test("inputs with their own structure keep their shape, so the context's shape i
 test("the summary leaves out what the form already sets", () => {
   const { el, show } = load();
   el("f-depth").value = "2";
-  el("f-context").value = "http://w3id.org/openeduhub/vocabs/educationalContext/hochschule";
+  show.state.contextUris.push("http://w3id.org/openeduhub/vocabs/educationalContext/hochschule");
   show("schule");
   const line = el("ctx-preset-summary").textContent;
   assert.doesNotMatch(line, /ctx\.depth/);
   assert.doesNotMatch(line, /ctx\.stage/);
   assert.match(line, /ctx\.main/);
+  assert.equal(el("f-context").options[0].textContent, "select.addContext", "own stages replace the context's");
 });
 
 test("switching the context on a base empties what the service drops: a whole old shape, the old stage", () => {
   // Review 15.12.2026: the service drops the old preset's values (effective._without_preset); the form kept them.
   const { el, show, ctxHints } = load();
   show.state.currentTree = { collection: [] };
-  show.state.loadedFrame = { educational_context_uri: [SCHULE.frame.educational_context_uri[0]] };
+  show.state.contextUris.push(SCHULE.frame.educational_context_uri[0]);
   Object.assign(el("f-depth"), { value: "3" });
   for (const [id, v] of [["f-main-min", "5"], ["f-main-max", "15"], ["f-child-min", "3"], ["f-child-max", "8"]]) {
     el(id).value = v;
   }
-  el("f-context").value = SCHULE.frame.educational_context_uri[0];
   ctxHints().clearPrevious(show.state, el, "schule");
-  for (const id of ["f-depth", "f-main-min", "f-main-max", "f-child-min", "f-child-max", "f-context"]) {
+  for (const id of ["f-depth", "f-main-min", "f-main-max", "f-child-min", "f-child-max"]) {
     assert.equal(el(id).value, "", id);
   }
-  assert.deepEqual([...show.state.loadedFrame.educational_context_uri], []);
+  assert.deepEqual([...show.state.contextUris], []);
+});
+
+test("switching the context on a base keeps stages chosen by hand, as the service keeps them", () => {
+  const { show, ctxHints, el } = load();
+  show.state.currentTree = { collection: [] };
+  const sek1 = "http://w3id.org/openeduhub/vocabs/educationalContext/sekundarstufe_1";
+  show.state.contextUris.push(SCHULE.frame.educational_context_uri[0], sek1);
+  ctxHints().clearPrevious(show.state, el, "schule");
+  assert.deepEqual([...show.state.contextUris], [SCHULE.frame.educational_context_uri[0], sek1]);
 });
 
 test("a shape changed by hand on a base is kept whole, as the service keeps it", () => {
