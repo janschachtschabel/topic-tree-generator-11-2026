@@ -105,6 +105,7 @@ test("the summary leaves out what the form already sets", () => {
   assert.doesNotMatch(line, /ctx\.depth/);
   assert.doesNotMatch(line, /ctx\.stage/);
   assert.match(line, /ctx\.main/);
+  assert.equal(el("f-context").options[0].textContent, "select.addContext", "own stages replace the context's");
 });
 
 test("switching the context on a base empties what the service drops: a whole old shape, the old stage", () => {

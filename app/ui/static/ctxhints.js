@@ -63,8 +63,10 @@
     for (const [id, key] of Object.entries(HINT_FIELDS)) setPlaceholder($(id), ctx?.hints?.[key], t);
     const uri = (ctx?.frame?.educational_context_uri || [])[0];
     const stage = uri ? (state.vocabIndex || {})[uri] || uri : "";
+    // The context's stage shows in the add-select only while no stage of the form's own replaces it.
     const any = $("f-context").options[0];
-    if (any) any.textContent = stage ? t("select.fromCtx", { label: stage }) : t(any.dataset.i18n || "select.addContext");
+    const inherited = stage && !(state.contextUris || []).length;
+    if (any) any.textContent = inherited ? t("select.fromCtx", { label: stage }) : t(any.dataset.i18n || "select.addContext");
     const line = ctx ? summary(state, ctx, shape, stage, $, t) : "";
     // Rewritten only on change: the line is a live region and refresh() runs on every keystroke.
     if ($("ctx-preset-summary").textContent !== line) $("ctx-preset-summary").textContent = line;
